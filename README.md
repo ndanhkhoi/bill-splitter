@@ -117,10 +117,7 @@ npm run deploy
 
 Server chạy trên gói miễn phí của Workers, không cần database. File cấu hình: [`wrangler.jsonc`](wrangler.jsonc). Đổi `routes` thành domain của bạn, hoặc xoá dòng đó để dùng địa chỉ `workers.dev`.
 
-Repo có sẵn GitHub Action [`deploy.yml`](.github/workflows/deploy.yml) tự deploy khi push lên `main`. Cần thêm hai secret trong Settings > Secrets and variables > Actions:
-
-- `CLOUDFLARE_API_TOKEN`: token có quyền "Edit Cloudflare Workers".
-- `CLOUDFLARE_ACCOUNT_ID`: Account ID trong trang Workers & Pages.
+Muốn tự deploy khi push lên `main`: trong Cloudflare, mở Worker > Settings > Builds, nối với repo GitHub, đặt build command là `npm test` và deploy command là `npx wrangler deploy`. Bản public dùng cách này, không cần secret trong GitHub.
 
 ## Phát triển
 
