@@ -25,7 +25,7 @@ npm run dev:worker  # wrangler dev
 npm run deploy      # wrangler deploy
 ```
 
-`npm run build:assets` (chạy tự động trong các lệnh trên) đóng gói `src/ui/report-app.ts` + `src/ui/report.html` và `skills/**` thành `src/generated/assets.ts` (gitignore). Sửa UI hoặc skill thì chạy lại.
+`npm run build:assets` (chạy tự động trong các lệnh trên) đóng gói `src/ui/report-app.ts` + `src/ui/report.html`, `src/ui/landing.html` và `skills/**` thành `src/generated/assets.ts` (gitignore). Sửa UI hoặc skill thì chạy lại.
 
 ## Kiến trúc
 
@@ -40,6 +40,8 @@ npm run deploy      # wrangler deploy
   - `png.ts`: mã hoá PNG thuần (CompressionStream), dùng chung cho server và UI.
 - `src/server.ts`: `createChiaBillServer()` khai báo tool `settle_bill` (MCP App, `ui://chia-bill/report.html`), `generate_qr`, `list_banks`, `export_bill`, `import_bill`, prompt `chia-bill`, skill qua `SkillCatalog`.
 - `src/ui/`: giao diện MCP App, dùng `App` từ `@modelcontextprotocol/ext-apps`, hỗ trợ theme sáng/tối của host. QR vẽ ngay trong trình duyệt từ payload (SVG), không tải gì từ bên ngoài; bấm vào QR để tải PNG qua `downloadFile`.
+- `src/landing.ts` + `src/ui/landing.html`: trang chủ của bản Worker. Số liệu trên tờ bill mẫu do lõi tính ra, không gõ tay. Client không xin `text/html` thì nhận bản text.
+- Deploy: push lên `main` là Cloudflare Workers Builds chạy `npm test` rồi `npx wrangler deploy` lên https://chiabill.khoinda.vn.
 
 ## Lưu ý quan trọng
 

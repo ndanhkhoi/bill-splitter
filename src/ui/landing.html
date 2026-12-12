@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chia Bill: để agent chia tiền bill nhóm</title>
+<meta name="description" content="MCP server chia tiền bill nhóm cho AI Agent. Tính ai chuyển cho ai bao nhiêu, kèm mã VietQR. Miễn phí, không cần tài khoản, không lưu bill.">
+<meta property="og:title" content="Chia Bill: để agent chia tiền bill nhóm">
+<meta property="og:description" content="Kể ai trả khoản gì. Agent tính ai chuyển cho ai, kèm mã QR đúng số tiền.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{origin}}/">
+<meta name="theme-color" content="#0064b5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230064b5'/%3E%3Cpath d='M9 6h14v20l-3.5-2.5L16 26l-3.500-2.500L9 26z' fill='%23fff'/%3E%3Cpath d='M12 11h8M12 15h8M12 19h4' stroke='%230064b5' stroke-width='1.800'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
+<style>
+  :root {
+    --table: oklch(50% 0.15 250);
+    --table-line: oklch(66% 0.11 250);
+    --paper: oklch(98.5% 0.004 250);
+    --paper-2: oklch(95% 0.012 250);
+    --line: oklch(86% 0.015 250);
+    --ink: oklch(22% 0.03 255);
+    --ink-2: oklch(42% 0.03 255);
+    --stool: oklch(52% 0.19 27);
+
+    --display: "Bricolage Grotesque", "Be Vietnam Pro", system-ui, sans-serif;
+    --body: "Be Vietnam Pro", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --step--1: 0.875rem;
+    --step-0: 1.0625rem;
+    --step-1: 1.3125rem;
+    --step-3: clamp(1.875rem, 1.5rem + 1.7vw, 2.75rem);
+    --step-5: clamp(2.75rem, 1.7rem + 4.6vw, 5rem);
+
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
+    --section: clamp(64px, 5vw + 40px, 128px);
+    --gutter: clamp(20px, 4vw, 48px);
+    --radius: 10px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { font: 400 var(--step-0)/1.6 var(--body); color: var(--ink); background: var(--paper); }
+  h1, h2 { font-family: var(--display); font-weight: 700; line-height: 1.1; letter-spacing: -0.025em; text-wrap: balance; }
+  h1 { font-size: var(--step-5); }
+  h2 { font-size: var(--step-3); }
+  p { text-wrap: pretty; }
+  a { color: inherit; text-underline-offset: 4px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid var(--table); outline-offset: 3px; border-radius: var(--s1); }
+  .on-table :focus-visible { outline-color: var(--paper); }
+  .wrap { max-width: 1200px; margin-inline: auto; padding-inline: var(--gutter); }
+  .on-table { background: var(--table); color: var(--paper); }
+
+  nav { display: flex; justify-content: space-between; align-items: center; min-height: 72px; }
+  nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  .brand { font: 700 var(--step-1)/1 var(--display); text-decoration: none; }
+
+  .hero { overflow: hidden; }
+  .hero-grid { display: grid; gap: var(--s8); padding-block: var(--s6) var(--s9); }
+  .hero-copy { min-width: 0; }
+  .lead { font-size: var(--step-1); line-height: 1.5; max-width: 32ch; margin-top: var(--s5); }
+  .address { margin-top: var(--s6); max-width: 520px; }
+  .address code { display: block; padding: var(--s3) 0; border-bottom: 1px solid var(--table-line); font: 400 var(--step-0)/1.5 var(--mono); overflow-wrap: anywhere; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); margin-top: var(--s5); }
+  .actions a { display: inline-flex; align-items: center; min-height: 44px; }
+
+  button { font: 600 var(--step-0)/1.2 var(--body); min-height: 48px; padding: var(--s3) var(--s5); border: 0; border-radius: var(--radius); cursor: pointer; transition: transform 120ms var(--ease), background-color 200ms var(--ease); }
+  button:active { transform: translateY(2px); }
+  .primary { background: var(--paper); color: var(--ink); min-width: 168px; }
+  .primary:hover { background: var(--paper-2); transform: translateY(-2px); }
+  .primary:active { transform: translateY(2px); }
+  .quiet { background: var(--paper-2); color: var(--ink); min-width: 104px; min-height: 44px; font-size: var(--step--1); padding: var(--s2) var(--s4); }
+  .quiet:hover { background: var(--line); }
+
+  .receipt-wrap { justify-self: center; width: 100%; max-width: 400px; filter: drop-shadow(0 2px 2px oklch(25% 0.08 255 / 0.25)) drop-shadow(0 20px 28px oklch(25% 0.08 255 / 0.3)); animation: place 700ms var(--ease); }
+  @keyframes place { from { transform: translateY(-32px) rotate(-2deg); } }
+  .receipt { background: var(--paper); color: var(--ink); padding: var(--s7) var(--s5); font-variant-numeric: tabular-nums;
+    --tooth: 12px;
+    mask: conic-gradient(from 135deg at top, #000 90deg, #0000 0) 50% 0 / var(--tooth) 51% repeat-x, conic-gradient(from -45deg at bottom, #000 90deg, #0000 0) 50% 100% / var(--tooth) 51% repeat-x; }
+  .receipt h2 { font-size: var(--step-1); letter-spacing: 0; }
+  .receipt dl { margin-top: var(--s4); }
+  .receipt dl > div { display: grid; grid-template-columns: 1fr auto; column-gap: var(--s4); padding-block: var(--s2); }
+  .receipt dd { text-align: right; }
+  .receipt small { grid-column: 1 / -1; font-size: var(--step--1); color: var(--ink-2); line-height: 1.4; }
+  .receipt .total, .receipt .transfers { border-top: 1px dashed var(--ink-2); margin-top: var(--s2); padding-top: var(--s3); }
+  .receipt .total, .receipt .transfers dd { font-weight: 600; }
+  .receipt .transfers dd { color: var(--stool); }
+  .scan { display: grid; grid-template-columns: 96px 1fr; gap: var(--s4); align-items: center; margin-top: var(--s4); font-size: var(--step--1); line-height: 1.45; color: var(--ink-2); }
+  .scan svg { display: block; width: 100%; height: auto; }
+
+  section.plain { padding-block: var(--section); }
+  .split { display: grid; gap: var(--s7); }
+  .split p { margin-top: var(--s5); max-width: 46ch; color: var(--ink-2); }
+  blockquote { margin-top: var(--s6); padding: var(--s5); background: var(--paper-2); border-radius: var(--radius); font-size: var(--step-1); line-height: 1.5; max-width: 30em; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; align-self: end; }
+  th { text-align: left; font-size: var(--step--1); font-weight: 600; color: var(--ink-2); padding-bottom: var(--s3); }
+  td { padding-block: var(--s4); border-top: 1px solid var(--line); font-size: var(--step-1); }
+  th:last-child, td:last-child { text-align: right; }
+  td:last-child { font-weight: 600; }
+
+  .install { padding-bottom: var(--section); }
+  .ways { list-style: none; padding: 0; margin-top: var(--s7); }
+  .ways li { display: grid; gap: var(--s3) var(--s6); padding-block: var(--s5); border-top: 1px solid var(--line); }
+  .ways li > * { min-width: 0; }
+  .ways h3 { font: 600 var(--step-1)/1.4 var(--body); }
+  .ways p { color: var(--ink-2); font-size: var(--step--1); max-width: 34ch; }
+  .ways code { font: 400 var(--step--1)/1.6 var(--mono); overflow-wrap: anywhere; }
+  .ways button { justify-self: start; }
+
+  .close { padding-block: var(--section) var(--s6); }
+  .close h2 { max-width: 18ch; }
+  .close p { margin-top: var(--s5); max-width: 52ch; }
+  footer { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s6); margin-top: var(--s8); padding-top: var(--s4); border-top: 1px solid var(--table-line); }
+  footer a { display: inline-flex; align-items: center; min-height: 44px; }
+
+  @media (min-width: 900px) {
+    .hero-grid { grid-template-columns: 7fr 5fr; align-items: center; padding-block: var(--s6) var(--s9); }
+    .receipt-wrap { transform: rotate(2deg); justify-self: end; }
+    .split { grid-template-columns: 6fr 5fr; gap: var(--s9); }
+    .ways li { grid-template-columns: 4fr 7fr auto; align-items: center; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<header class="on-table hero">
+  <div class="wrap">
+    <nav aria-label="Chính">
+      <a class="brand" href="/">Chia Bill</a>
+      <a href="https://github.com/ndanhkhoi/chia-bill-mcp">Mã nguồn</a>
+    </nav>
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <h1>Ăn xong rồi, để agent chia bill.</h1>
+        <p class="lead">Kể ai trả khoản gì. Agent tính ai chuyển cho ai, kèm mã QR đúng số tiền.</p>
+        <div class="address"><code id="mcp-url">{{origin}}/mcp</code></div>
+        <div class="actions">
+          <button class="primary" type="button" data-copy="mcp-url">Chép địa chỉ</button>
+          <a href="#cai-dat">Xem cách cài</a>
+        </div>
+      </div>
+      <div class="receipt-wrap"><article class="receipt" aria-label="Ví dụ kết quả chia bill">{{receipt}}</article></div>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="plain">
+    <div class="wrap split">
+      <div>
+        <h2>Nói sao, agent hiểu vậy</h2>
+        <p>Không cần nhập form. Tờ bill phía trên ra từ đúng một câu này:</p>
+        <blockquote>Đi Đà Lạt 3 người An, Bình, Chi. An trả khách sạn 1tr8, Bình trả lẩu 450k nhưng chỉ An với Bình ăn. Chia giúp.</blockquote>
+      </div>
+      <table>
+        <thead><tr><th scope="col">Bạn viết</th><th scope="col">Chia Bill đọc</th></tr></thead>
+        <tbody>{{amounts}}</tbody>
+      </table>
+    </div>
+  </section>
+  <section class="install" id="cai-dat">
+    <div class="wrap">
+      <h2>Thêm vào agent của bạn</h2>
+      <ul class="ways">
+        <li>
+          <div><h3>Claude</h3><p>Vào Settings, Connectors, Add custom connector rồi dán địa chỉ.</p></div>
+          <code id="way-claude">{{origin}}/mcp</code>
+          <button class="quiet" type="button" data-copy="way-claude" aria-label="Chép địa chỉ cho Claude">Chép</button>
+        </li>
+        <li>
+          <div><h3>Claude Code</h3><p>Chạy một lệnh trong terminal.</p></div>
+          <code id="way-code">claude mcp add --transport http chia-bill {{origin}}/mcp</code>
+          <button class="quiet" type="button" data-copy="way-code" aria-label="Chép lệnh cho Claude Code">Chép</button>
+        </li>
+        <li>
+          <div><h3>Chạy trên máy</h3><p>Cho client dùng stdio. Cần Node.js 20 trở lên.</p></div>
+          <code id="way-stdio">npx -y github:ndanhkhoi/chia-bill-mcp</code>
+          <button class="quiet" type="button" data-copy="way-stdio" aria-label="Chép lệnh chạy trên máy">Chép</button>
+        </li>
+      </ul>
+    </div>
+  </section>
+</main>
+<div class="on-table">
+  <div class="wrap close">
+    <h2>Bill ở lại trong cuộc trò chuyện của bạn</h2>
+    <p>Máy chủ tính xong là thôi, không lưu bill, không cần tài khoản, không thu phí. Muốn giữ hoặc gửi cho bạn bè, bảo agent xuất mã chia sẻ.</p>
+    <footer>
+      <a href="https://github.com/ndanhkhoi/chia-bill-mcp#readme">Hướng dẫn đầy đủ</a>
+      <a href="https://github.com/ndanhkhoi/chia-bill-mcp/issues">Báo lỗi</a>
+    </footer>
+  </div>
+</div>
+<div id="status" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+<script>
+  const status = document.getElementById('status');
+  for (const button of document.querySelectorAll('[data-copy]')) {
+    const label = button.textContent;
+    let timer;
+    button.addEventListener('click', async () => {
+      const source = document.getElementById(button.dataset.copy);
+      let message = 'Đã chép';
+      try {
+        await navigator.clipboard.writeText(source.textContent);
+      } catch {
+        // Trình duyệt chặn clipboard: bôi đen sẵn để người dùng tự chép.
+        getSelection().selectAllChildren(source);
+        message = 'Đã bôi đen';
+      }
+      button.textContent = status.textContent = message;
+      clearTimeout(timer);
+      timer = setTimeout(() => { button.textContent = label; status.textContent = ''; }, 2000);
+    });
+  }
+</script>
+</body>
+</html>

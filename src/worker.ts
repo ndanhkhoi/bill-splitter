@@ -1,5 +1,6 @@
 /// <reference types="@cloudflare/workers-types" />
 import { createMcpHandler } from '@modelcontextprotocol/server';
+import { landingHtml } from './landing.js';
 import { SERVER_NAME, SERVER_VERSION, createChiaBillServer } from './server.js';
 
 interface Env {
@@ -28,7 +29,13 @@ function withCors(response: Response): Response {
   return res;
 }
 
-function landing(origin: string): Response {
+/** Trình duyệt nhận trang giới thiệu, còn curl và agent nhận bản text gọn. */
+function landing(origin: string, accept: string): Response {
+  if (accept.includes('text/html')) {
+    return new Response(landingHtml(origin), {
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', Vary: 'Accept' },
+    });
+  }
   const text = `Chia Bill MCP ${SERVER_VERSION}
 
 MCP server chia tiền bill nhóm cho AI Agent. Miễn phí, không cần tài khoản, không lưu dữ liệu.
@@ -37,7 +44,7 @@ MCP server chia tiền bill nhóm cho AI Agent. Miễn phí, không cần tài k
 
 Mã nguồn và hướng dẫn: https://github.com/ndanhkhoi/chia-bill-mcp
 `;
-  return new Response(text, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  return new Response(text, { headers: { 'Content-Type': 'text/plain; charset=utf-8', Vary: 'Accept' } });
 }
 
 export default {
@@ -46,7 +53,7 @@ export default {
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
 
-    if (url.pathname === '/' && request.method === 'GET') return landing(url.origin);
+    if (url.pathname === '/' && request.method === 'GET') return landing(url.origin, request.headers.get('Accept') ?? '');
     if (url.pathname === '/health') return Response.json({ ok: true, name: SERVER_NAME, version: SERVER_VERSION });
 
     if (url.pathname !== '/mcp') return new Response('Not found', { status: 404 });
