@@ -1,6 +1,7 @@
 // Vẽ mã QR thành PNG màu bằng code thuần, chạy được trên Node, Cloudflare Workers và trình duyệt
 // (chỉ cần CompressionStream), không phụ thuộc canvas hay thư viện native.
-import { qrShapes, type Shape } from './qr-art.js';
+import { parseLogo } from './bank-logo.js';
+import { qrShapes, type QrLogo, type Shape } from './qr-art.js';
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -85,13 +86,38 @@ function paint(pixels: Uint8Array, size: number, shape: Shape, scale: number, ma
   }
 }
 
+/** Đặt logo ngân hàng vào ảnh, mỗi điểm lấy trung bình vùng tương ứng của logo. */
+async function paintLogo(pixels: Uint8Array, size: number, logo: QrLogo, scale: number, margin: number): Promise<void> {
+  const { size: source, palette, data } = parseLogo(logo.png);
+  const stream = new Response(data as Uint8Array<ArrayBuffer>).body!.pipeThrough(new DecompressionStream('deflate'));
+  const indexes = new Uint8Array(await new Response(stream).arrayBuffer());
+  const width = Math.round(logo.size * scale);
+  const left = Math.round((logo.x + margin) * scale);
+  const top = Math.round((logo.y + margin) * scale);
+  const step = source / width;
+  for (let y = 0; y < width; y++) {
+    for (let x = 0; x < width; x++) {
+      const sum = [0, 0, 0];
+      for (let s = 0; s < SAMPLES * SAMPLES; s++) {
+        const sx = Math.floor((x + ((s % SAMPLES) + 0.5) / SAMPLES) * step);
+        const sy = Math.floor((y + (Math.floor(s / SAMPLES) + 0.5) / SAMPLES) * step);
+        const color = indexes[sy * (source + 1) + 1 + sx] * 3;
+        for (let i = 0; i < 3; i++) sum[i] += palette[color + i];
+      }
+      const at = (top + y) * (size * 3 + 1) + 1 + (left + x) * 3;
+      for (let i = 0; i < 3; i++) pixels[at + i] = Math.round(sum[i] / (SAMPLES * SAMPLES));
+    }
+  }
+}
+
 /** Ảnh QR dạng PNG, có viền trắng 4 ô theo chuẩn. */
 export async function qrPng(payload: string, { scale = 10, margin = 4 } = {}): Promise<Uint8Array> {
-  const { size: modules, shapes } = qrShapes(payload);
+  const { size: modules, shapes, logo } = qrShapes(payload);
   const size = (modules + margin * 2) * scale;
   const raw = new Uint8Array((size * 3 + 1) * size).fill(0xff);
   for (let y = 0; y < size; y++) raw[y * (size * 3 + 1)] = 0; // filter: none
   for (const shape of shapes) paint(raw, size, shape, scale, margin);
+  if (logo) await paintLogo(raw, size, logo, scale, margin);
 
   const header = new Uint8Array(13);
   const hv = new DataView(header.buffer);

@@ -113,7 +113,9 @@ Ngoài ra có prompt `chia-bill` và skill `skill://chia-bill/SKILL.md` với c�
 
 Mã QR theo chuẩn NAPAS QR IBFTTA / EMVCo: dịch vụ `QRIBFTTA`, tiền tệ `704`, quốc gia `VN`, CRC16-CCITT. Nội dung chuyển khoản tự bỏ dấu và cắt còn 25 ký tự. Phần tạo payload port từ [vietnam-bank-qr-mcp](https://github.com/ndanhkhoi/vietnam-bank-qr-mcp) và được test khớp với bản gốc. Ảnh PNG tạo bằng code thuần, chạy được cả trên Node lẫn Cloudflare Workers.
 
-Cập nhật danh sách ngân hàng dự phòng: `npm run update:banks`.
+Ba góc mã QR theo màu ngân hàng nhận tiền, ở giữa là logo ngân hàng. Ngân hàng chưa có logo thì dùng logo Chia Bill. Logo lấy từ VietQR, thuộc về từng ngân hàng và chỉ dùng để nhận biết nơi nhận tiền; Chia Bill không liên kết với ngân hàng nào.
+
+Cập nhật danh sách ngân hàng dự phòng, logo và màu: `npm run update:banks`.
 
 ## PDF
 

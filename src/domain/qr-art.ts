@@ -1,5 +1,6 @@
 // Kiểu vẽ mã QR của Chia Bill, dùng chung cho SVG (khung chat, trang chủ), PNG và PDF.
 // Mọi hình đều là đa giác hoặc chữ nhật bo góc, đơn vị là một ô của mã QR.
+import { brandOfPayload } from './bank-logo.js';
 import { LOGO_HALVES, LOGO_LINES, LOGO_SIZE } from './logo.js';
 import { qrMatrix } from './vietqr.js';
 
@@ -13,11 +14,23 @@ export type Shape =
 
 const rect = (x: number, y: number, w: number, h: number, r: number, color: string): Shape => ({ kind: 'rect', x, y, w, h, r: [r, r, r, r], color });
 
+/** Logo ngân hàng ở giữa mã, đơn vị là ô. */
+export interface QrLogo {
+  png: string;
+  x: number;
+  y: number;
+  size: number;
+}
+
 /**
  * Các hình cần vẽ theo thứ tự, gốc toạ độ ở góc mã (chưa gồm viền trắng).
+ * Ba góc theo màu ngân hàng nhận tiền và logo của ngân hàng ở giữa. Không rõ ngân hàng thì dùng màu và logo Chia Bill.
  * Ô đen liền nhau được nối thành dải, chỉ bo góc ở chỗ không chạm ô khác nên máy quét vẫn đọc đúng tâm từng ô.
  */
-export function qrShapes(payload: string): { size: number; shapes: Shape[] } {
+export function qrShapes(payload: string): { size: number; shapes: Shape[]; logo?: QrLogo } {
+  const brand = brandOfPayload(payload);
+  // Ngân hàng chỉ có màu quá sáng thì ba góc dùng màu mực cho máy quét dễ đọc.
+  const accent = brand ? (brand.color ?? QR_INK) : QR_ACCENT;
   const matrix = qrMatrix(payload);
   const size = matrix.length;
   const isEye = (r: number, c: number) => (r < 7 && (c < 7 || c >= size - 7)) || (r >= size - 7 && c < 7);
@@ -43,8 +56,9 @@ export function qrShapes(payload: string): { size: number; shapes: Shape[] } {
     }
   }
   for (const [x, y] of [[0, 0], [size - 7, 0], [0, size - 7]]) {
-    shapes.push(rect(x, y, 7, 7, 2, QR_ACCENT), rect(x + 1, y + 1, 5, 5, 1.2, WHITE), rect(x + 2, y + 2, 3, 3, 0.9, QR_ACCENT));
+    shapes.push(rect(x, y, 7, 7, 2, accent), rect(x + 1, y + 1, 5, 5, 1.2, WHITE), rect(x + 2, y + 2, 3, 3, 0.9, accent));
   }
+  if (hole && brand) return { size, shapes, logo: { png: brand.logo, x: start + 0.5, y: start + 0.5, size: hole - 1 } };
   if (hole) {
     const scale = (hole - 1) / LOGO_SIZE;
     const at = (v: number) => start + 0.5 + v * scale;
@@ -70,8 +84,11 @@ function svgPath(shape: Shape, offset: number): string {
 
 /** Ảnh QR dạng SVG, có viền trắng 4 ô theo chuẩn. */
 export function qrSvg(payload: string, { margin = 4, moduleSize = 8 } = {}): string {
-  const { size: modules, shapes } = qrShapes(payload);
+  const { size: modules, shapes, logo } = qrShapes(payload);
   const size = modules + margin * 2;
+  const image = logo
+    ? `<image href="data:image/png;base64,${logo.png}" x="${logo.x + margin}" y="${logo.y + margin}" width="${logo.size}" height="${logo.size}"/>`
+    : '';
   // Gộp các hình cùng màu liền nhau vào một path để không lộ khe hở giữa các hàng.
   const paths: Array<{ color: string; d: string }> = [];
   for (const shape of shapes) {
@@ -83,6 +100,6 @@ export function qrSvg(payload: string, { margin = 4, moduleSize = 8 } = {}): str
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${px}" height="${px}"><rect width="100%" height="100%" fill="#fff"/>` +
     paths.map((p) => `<path d="${p.d}" fill="${p.color}"/>`).join('') +
-    '</svg>'
+    `${image}</svg>`
   );
 }
