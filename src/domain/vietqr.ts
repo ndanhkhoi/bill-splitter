@@ -1,6 +1,7 @@
 // Tạo QR chuyển khoản theo chuẩn NAPAS QR IBFTTA / EMVCo.
 // Port từ https://github.com/ndanhkhoi/vietnam-bank-qr-mcp (qr_generator.py).
 import qrcode from 'qrcode-generator';
+import { MAX_AMOUNT_DIGITS } from './money.js';
 
 const NAPAS_AID = 'A000000727';
 const NAPAS_SERVICE = 'QRIBFTTA';
@@ -82,7 +83,11 @@ export function buildVietQrPayload({ bankBin, accountNumber, amount, content }: 
     '53': CURRENCY_VND,
     '58': COUNTRY_CODE,
   };
-  if (amount && /^\d+$/.test(amount) && amount !== '0') root['54'] = amount.replace(/^0+/, '');
+  if (amount && /^\d+$/.test(amount) && amount !== '0') {
+    const digits = amount.replace(/^0+/, '');
+    if (digits.length > MAX_AMOUNT_DIGITS) throw new Error(`Số tiền quá lớn để tạo mã QR: ${digits}`);
+    root['54'] = digits;
+  }
   const purpose = content ? sanitizeContent(content) : '';
   if (purpose) root['62'] = tlvMap({ '08': purpose });
 

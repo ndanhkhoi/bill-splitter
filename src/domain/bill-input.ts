@@ -154,13 +154,17 @@ export function normalizeBill(input: BillInput, banks: readonly Bank[] = offline
   };
 }
 
-/** Chuyển Bill nội bộ (hoặc bill từ link chia sẻ của bản web cũ) về dạng BillInput. */
+/**
+ * Chuyển Bill nội bộ (hoặc bill từ link chia sẻ của bản web cũ) về dạng BillInput.
+ * Khoản không có ai chia bị bỏ: bản web cũ không tính khoản này, còn ở BillInput thì
+ * participants rỗng lại nghĩa là chia đều cho tất cả.
+ */
 export function toBillInput(bill: Bill): BillInput {
   const nameOf = new Map(bill.people.map((p) => [p.id, p.name]));
   const input: BillInput = {
     name: bill.name,
     people: bill.people.map((p) => p.name),
-    expenses: bill.expenses.map((e) => {
+    expenses: bill.expenses.filter((e) => e.participantIds.length > 0).map((e) => {
       const everyone = e.participantIds.length === bill.people.length && bill.people.every((p) => e.participantIds.includes(p.id));
       return {
         name: e.name,

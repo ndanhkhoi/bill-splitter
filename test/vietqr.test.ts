@@ -39,6 +39,12 @@ describe('payload VietQR', () => {
     expect(() => buildVietQrPayload({ bankBin: '123', accountNumber: '1' })).toThrow();
     expect(() => buildVietQrPayload({ bankBin: '970436', accountNumber: '12-34' })).toThrow();
   });
+
+  it('từ chối số tiền dài quá 13 chữ số của trường 54', () => {
+    const input = { bankBin: '970436', accountNumber: '0123456789' };
+    expect(buildVietQrPayload({ ...input, amount: '9'.repeat(13) })).toContain('5413');
+    expect(() => buildVietQrPayload({ ...input, amount: '9'.repeat(14) })).toThrow();
+  });
 });
 
 describe('ảnh QR', () => {
@@ -82,6 +88,16 @@ describe('danh sách ngân hàng', () => {
     expect((await directory.getBanks()).source).toBe('vietqr');
     expect(calls).toBe(1);
   });
+
+  it('request bị huỷ giữa chừng không làm treo request sau', async () => {
+    // Trên Workers, client ngắt kết nối thì fetch của request đó không bao giờ hoàn tất.
+    let calls = 0;
+    const directory = new BankDirectory({
+      fetch: async () => (++calls === 1 ? new Promise<Response>(() => {}) : Response.json(apiBody)),
+    });
+    void directory.getBanks();
+    expect((await directory.getBanks()).source).toBe('vietqr');
+  }, 1000);
 
   it('API lỗi thì dùng danh sách dự phòng và không gọi lại ngay', async () => {
     let calls = 0;

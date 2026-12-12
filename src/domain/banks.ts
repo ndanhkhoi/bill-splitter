@@ -95,7 +95,6 @@ export type BankSource = 'vietqr' | 'snapshot';
 export class BankDirectory {
   private cache?: { banks: Bank[]; at: number };
   private failedAt?: number;
-  private inflight?: Promise<Bank[] | undefined>;
   private readonly opts: Required<BankDirectoryOptions>;
 
   constructor(options: BankDirectoryOptions = {}) {
@@ -113,8 +112,8 @@ export class BankDirectory {
     if (this.cache && now - this.cache.at < this.opts.ttlMs) return { banks: this.cache.banks, source: 'vietqr' };
     const recentlyFailed = this.failedAt !== undefined && now - this.failedAt < this.opts.retryAfterMs;
     if (!recentlyFailed) {
-      this.inflight ??= this.fetchLive().finally(() => (this.inflight = undefined));
-      const live = await this.inflight;
+      // Không dùng chung promise giữa các request: trên Workers, request tạo ra nó bị huỷ thì promise treo mãi.
+      const live = await this.fetchLive();
       if (live) return { banks: live, source: 'vietqr' };
     }
     // Danh sách cũ từ API vẫn tốt hơn bản dự phòng.
