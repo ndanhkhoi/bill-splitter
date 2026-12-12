@@ -36,11 +36,11 @@ kèm mã QR cho Chi và Bình.
 Thêm MCP server với địa chỉ:
 
 ```
-https://chia-bill-mcp.khoiii.workers.dev/mcp
+https://chiabill.khoinda.vn/mcp
 ```
 
 - **Claude (web, desktop, mobile)**: Settings > Connectors > Add custom connector, dán địa chỉ trên.
-- **Claude Code**: `claude mcp add --transport http chia-bill https://chia-bill-mcp.khoiii.workers.dev/mcp`
+- **Claude Code**: `claude mcp add --transport http chia-bill https://chiabill.khoinda.vn/mcp`
 - **VS Code / Cursor / client khác**: thêm server kiểu `http` với địa chỉ trên.
 
 Bản public giới hạn 120 request mỗi phút cho mỗi IP để chống lạm dụng.
@@ -115,7 +115,7 @@ npx wrangler login
 npm run deploy
 ```
 
-Server chạy trên gói miễn phí của Workers, không cần database. File cấu hình: [`wrangler.jsonc`](wrangler.jsonc).
+Server chạy trên gói miễn phí của Workers, không cần database. File cấu hình: [`wrangler.jsonc`](wrangler.jsonc). Đổi `routes` thành domain của bạn, hoặc xoá dòng đó để dùng địa chỉ `workers.dev`.
 
 Repo có sẵn GitHub Action [`deploy.yml`](.github/workflows/deploy.yml) tự deploy khi push lên `main`. Cần thêm hai secret trong Settings > Secrets and variables > Actions:
 

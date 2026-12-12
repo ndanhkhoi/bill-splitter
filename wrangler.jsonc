@@ -5,6 +5,9 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // Tự deploy về tài khoản khác: đổi thành domain của bạn hoặc xoá "routes" để chỉ dùng workers.dev.
+  "routes": [{ "pattern": "chiabill.khoinda.vn", "custom_domain": true }],
+  "workers_dev": true,
   // Giới hạn mỗi IP 120 request mỗi phút để chống lạm dụng bản public.
   "ratelimits": [
     {
