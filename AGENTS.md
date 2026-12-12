@@ -37,7 +37,7 @@ npm run deploy      # wrangler deploy
 - `src/domain/`: lõi thuần, không phụ thuộc MCP.
   - `money.ts`: `parseAmount` đọc "450k", "1tr2", "1.200.000"; `formatCurrency` ra "1.200.000₫".
   - `bill-input.ts`: `BillInput` (người gọi bằng tên) -> `Bill` nội bộ (id `p1`, `e1`...). Gom mọi lỗi vào `BillValidationError`. `toBillInput` làm ngược lại.
-  - `settlement.ts`: `calculateSettlement`, `optimizeTransactions` (tham lam), `calculateDetails`.
+  - `settlement.ts`: `calculateSettlement`, `collectThrough` (một người đại diện thu rồi chuyển lại, theo yêu cầu của chủ dự án; không quay về cách ghép tối ưu số lần chuyển), `calculateDetails`.
   - `report.ts`: `buildReport` (structuredContent) và `formatReport` (text).
   - `share.ts`: nén/giải nén LZString, tương thích link `?data=` của bản web cũ.
   - `banks.ts`: `BankDirectory` lấy danh sách từ `https://api.vietqr.io/v2/banks` (cache 12 giờ, lỗi thì dùng `banks-snapshot.ts`). `npm run update:banks` cập nhật bản dự phòng.
@@ -65,6 +65,7 @@ npm run deploy      # wrangler deploy
 ## Lưu ý quan trọng
 
 - Luôn dùng `big.js` cho tiền, lưu số tiền dạng chuỗi số nguyên đồng. `Big.min()` không tồn tại, dùng `a.lt(b) ? a : b`.
+- `collector` (người đại diện thu) bắt buộc khi bill có khoản chi, ở cả tool lẫn bảng. Không thêm giá trị mặc định hay tự đoán.
 - Lỗi do dữ liệu bill trả về `isError: true` kèm danh sách lỗi tiếng Việt, không throw.
 - Thêm hoặc đổi tool: cập nhật `skills/chia-bill/SKILL.md`, `README.md` và `test/server.test.ts`.
 - Skill phải giữ frontmatter `name` trùng tên thư mục (`chia-bill`).

@@ -17,7 +17,8 @@ Server Chia Bill **không lưu gì**. Bạn tự giữ bill trong cuộc trò ch
     { "name": "Khách sạn", "amount": "1tr8", "payer": "An" },
     { "name": "Lẩu", "amount": "450k", "payer": "Bình", "participants": ["An", "Bình"] }
   ],
-  "bank": { "bank": "VCB", "accountNumber": "0123456789", "accountName": "NGUYEN VAN AN", "owner": "An" }
+  "bank": { "bank": "VCB", "accountNumber": "0123456789", "accountName": "NGUYEN VAN AN" },
+  "collector": "An"
 }
 ```
 
@@ -27,15 +28,15 @@ Server Chia Bill **không lưu gì**. Bạn tự giữ bill trong cuộc trò ch
 - `amount`: ghi nguyên như người dùng nói ("450k", "1tr2", "1.200.000", "2 triệu"). Server tự đọc và làm tròn tới đồng.
 - `bank` (tùy chọn): tài khoản nhận tiền của người đứng ra thu. Có `bank` thì mỗi người cần trả sẽ có một mã QR chuyển khoản với đúng số tiền và nội dung chuyển khoản. `bank` nhận mã (VCB), tên (Vietcombank) hoặc BIN. Không chắc thì gọi `list_banks`.
 
-- `bank.owner`: tên người trong `people` sở hữu tài khoản đó. Luôn điền khi biết. Người này không có mã QR cho chính mình, và server tính sẵn (`payouts`) họ phải chuyển tiếp cho ai sau khi thu đủ.
+- `collector` (bắt buộc khi đã có khoản chi): tên người đại diện thu tiền của cả nhóm rồi chuyển lại cho ai cần nhận. Tài khoản ở `bank` phải là của người này. Người dùng nói "chuyển vào tài khoản của An" thì An là người đại diện thu. Chưa biết thì hỏi, không tự chọn.
 
 ## Quy trình
 
 1. Hỏi tên bill (hoặc tự đặt theo ngữ cảnh) và danh sách người tham gia.
 2. Ghi từng khoản chi: tên, số tiền, ai trả, những ai cùng chia. Hỏi lại nếu thiếu số tiền hoặc người trả. Đừng đoán.
-3. Hỏi người dùng có muốn thêm tài khoản ngân hàng để tạo QR không. Không bắt buộc.
+3. Hỏi ai đại diện thu tiền nếu người dùng chưa nói. Đây là thông tin bắt buộc, thiếu thì `settle_bill` báo lỗi. Hỏi thêm tài khoản ngân hàng của người đó để tạo mã QR, phần này không bắt buộc.
 4. Gọi `settle_bill` với toàn bộ bill. Mỗi lần người dùng thêm, sửa, xoá khoản chi hoặc người, sửa bill trong cuộc trò chuyện rồi gọi lại `settle_bill` với bill mới.
-5. Trình bày kết quả: ai cần trả, ai nhận lại, danh sách chuyển khoản tối ưu. Client hiển thị được MCP App sẽ thấy bảng quyết toán kèm ảnh QR ngay trong khung chat.
+5. Trình bày kết quả: ai cần trả, ai nhận lại, ai chuyển cho người đại diện thu (bước 1), người đại diện chuyển lại cho ai (bước 2). Client hiển thị được MCP App sẽ thấy bảng quyết toán kèm ảnh QR ngay trong khung chat.
 6. Nếu client không hiện được bảng, và người dùng cần ảnh QR, gọi `generate_qr` với `qr.payload` của từng người cần trả.
 
 ## Người dùng tự sửa trên bảng
@@ -45,8 +46,8 @@ Client hỗ trợ MCP Apps hiện bảng cho phép người dùng tự thêm, s�
 - Luôn dùng bill mới nhất từ bảng, thay cho bill bạn đang giữ. Không cần gọi lại `settle_bill` chỉ để xác nhận.
 - Người dùng bấm "Sửa xong, hỏi agent" thì bảng gửi tin nhắn liệt kê thay đổi. Trả lời ngắn gọn: kết quả mới, và chỉ hỏi lại khi có điểm đáng ngờ. Nên để ý:
   - Số tiền thay đổi bất thường, ví dụ thiếu hoặc thừa một số 0.
-  - Người nhận lại tiền đã đổi mà tài khoản nhận vẫn của người cũ. Gợi ý dùng tài khoản của người được nhận, hoặc nêu rõ chủ tài khoản phải chuyển tiếp cho ai, bao nhiêu.
-- Người dùng muốn tự nhập: gọi `settle_bill` với tên bill, danh sách người đã biết và `expenses: []` để mở bảng trống.
+  - Người đại diện thu giờ cũng phải trả tiền. Vẫn đúng, nhưng có thể hỏi có muốn đổi sang người được nhận lại nhiều nhất không. Đổi người thì phải hỏi tài khoản của người mới.
+- Người dùng muốn tự nhập: gọi `settle_bill` với tên bill, danh sách người đã biết và `expenses: []` để mở bảng trống. Chưa có người đại diện thu cũng được, bảng sẽ hỏi trước khi cho thêm khoản chi.
 
 ## Khi tool báo lỗi
 
@@ -72,4 +73,4 @@ Bỏ tên khỏi `people` và khỏi mọi `participants`. Nếu người đó l
 
 - Tiếng Việt, ngắn gọn, tiền dạng `450.000₫`.
 - Nói rõ số dư: âm là cần trả thêm, dương là cần nhận lại.
-- Chuyển khoản tối ưu là cách ít lần chuyển nhất. QR thì mỗi người cần trả chuyển phần của mình vào tài khoản người thu (người thu tự chia lại cho người được nhận).
+- Mỗi người chỉ chuyển hoặc nhận đúng một lần qua người đại diện thu. Số tiền trên mã QR bằng đúng số tiền ở bước 1.

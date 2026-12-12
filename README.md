@@ -2,7 +2,7 @@
 
 MCP server chia tiền bill nhóm cho AI Agent, viết cho thói quen của người Việt.
 
-Kể cho agent nghe ai đã trả khoản gì trong buổi đi ăn, đi chơi, chuyến du lịch. Agent gọi Chia Bill để tính ai cần trả thêm, ai được nhận lại, cách chuyển khoản ít lần nhất, và tạo mã QR với đúng số tiền cho từng người.
+Kể cho agent nghe ai đã trả khoản gì trong buổi đi ăn, đi chơi, chuyến du lịch. Agent gọi Chia Bill để tính ai cần trả thêm, ai được nhận lại, ai chuyển tiền cho người đại diện thu, người đó chuyển lại cho ai, và tạo mã QR với đúng số tiền cho từng người.
 
 - Miễn phí, không cần tài khoản.
 - **Không lưu dữ liệu.** Server chỉ tính toán. Bill nằm trong cuộc trò chuyện của bạn.
@@ -22,9 +22,9 @@ Agent sẽ trả lời kiểu:
 ```
 Tổng chi: 2.250.000₫ | 3 người | 2 khoản chi
 
-Chuyển khoản tối ưu
-- Chi chuyển cho An: 600.000₫
-- Bình chuyển cho An: 375.000₫
+Chuyển khoản (An đại diện thu)
+- Chi: 600.000₫
+- Bình: 375.000₫
 ```
 
 kèm mã QR cho Chi và Bình.
@@ -73,7 +73,7 @@ Server không lưu gì, nên agent giữ bill trong cuộc trò chuyện và g�
 
 | Tool | Việc làm |
 | --- | --- |
-| `settle_bill` | Tính số dư từng người, chi tiết đã trả và phần phải chịu, danh sách chuyển khoản tối ưu, mã QR cho người cần trả. Có giao diện MCP App. |
+| `settle_bill` | Tính số dư từng người, chi tiết đã trả và phần phải chịu, các lần chuyển khoản qua người đại diện thu, mã QR cho người cần trả. Có giao diện MCP App. |
 | `generate_qr` | Tạo ảnh QR chuyển khoản (PNG) từ payload của `settle_bill`, hoặc từ ngân hàng + số tài khoản + số tiền + nội dung. |
 | `list_banks` | Tra ngân hàng theo mã, tên hoặc BIN. Lấy từ API VietQR, cache 12 giờ, có danh sách dự phòng. |
 | `export_pdf` | Tạo file PDF khổ A4 để gửi bạn bè: mã QR từng người, ai chuyển cho ai, các khoản chi, số dư. |
@@ -92,20 +92,22 @@ Ngoài ra có prompt `chia-bill` và skill `skill://chia-bill/SKILL.md` với c�
     { "name": "Khách sạn", "amount": "1tr8", "payer": "An" },
     { "name": "Lẩu", "amount": "450k", "payer": "Bình", "participants": ["An", "Bình"] }
   ],
-  "bank": { "bank": "VCB", "accountNumber": "0123456789", "accountName": "NGUYEN VAN AN", "owner": "An" }
+  "bank": { "bank": "VCB", "accountNumber": "0123456789", "accountName": "NGUYEN VAN AN" },
+  "collector": "An"
 }
 ```
 
 - Gọi người bằng tên. Tên không phân biệt hoa thường và dấu, nhưng không được trùng nhau.
 - `participants` bỏ trống nghĩa là chia đều cho tất cả.
-- `bank` không bắt buộc. Có thì mỗi người cần trả nhận một QR chuyển đúng phần của mình vào tài khoản này. `bank.owner` là người trong nhóm sở hữu tài khoản: người đó không có QR cho chính mình, và kết quả ghi rõ họ phải chuyển tiếp cho ai.
+- `collector` là người đại diện thu tiền rồi chuyển lại cho ai cần nhận. **Bắt buộc** khi đã có khoản chi: thiếu thì tool báo lỗi để agent hỏi người dùng, không tự chọn thay.
+- `bank` không bắt buộc, là tài khoản của người đại diện thu. Có thì mỗi người cần trả nhận một QR chuyển đúng phần của mình.
 - Bill sai (tên lạ, số tiền không đọc được, tên trùng) thì tool trả về toàn bộ lỗi một lần để agent sửa.
 
 ## Cách tính
 
 1. Mỗi khoản chi chia đều cho những người cùng chia.
 2. Số dư mỗi người = tổng đã trả - tổng phần phải chịu. Dương là cần nhận lại, âm là cần trả thêm. Số lẻ làm tròn tới đồng: người cùng phần trả bằng nhau, vài đồng chênh lệch do người nhận nhiều nhất chịu.
-3. Ghép người cần trả với người cần nhận theo thuật toán tham lam để số lần chuyển khoản ít nhất.
+3. Mọi người cần trả chuyển cho một người đại diện thu, rồi người đó chuyển lại cho ai cần nhận. Mỗi người khác chỉ chuyển hoặc nhận đúng một lần.
 
 ## QR chuyển khoản
 

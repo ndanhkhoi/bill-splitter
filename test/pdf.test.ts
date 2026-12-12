@@ -10,6 +10,7 @@ const bill = {
   people,
   expenses: Array.from({ length: 40 }, (_, i) => ({ name: `Khoản ${i + 1}`, amount: '1tr', payer: 'Người 1' })),
   bank: { bank: 'VCB', accountNumber: '0123456789' },
+  collector: 'Người 1',
 };
 
 describe('PDF', () => {

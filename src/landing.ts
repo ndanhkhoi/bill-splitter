@@ -12,6 +12,7 @@ const SAMPLE: BillInput = {
     { name: 'Khách sạn', amount: '1tr8', payer: 'An' },
     { name: 'Lẩu', amount: '450k', payer: 'Bình', participants: ['An', 'Bình'] },
   ],
+  collector: 'An',
 };
 
 const AMOUNTS = ['450k', '1tr2', '1.200k', '2 triệu'];

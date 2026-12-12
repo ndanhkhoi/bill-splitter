@@ -8,7 +8,7 @@ export interface SettlementResult {
   perPerson: string;
   /** Số dư từng người, sắp xếp người cần trả trước. */
   settlements: Settlement[];
-  /** Danh sách chuyển khoản tối thiểu để cân bằng. */
+  /** Chuyển cho người đại diện trước, rồi người đại diện chuyển lại. */
   transactions: Transaction[];
 }
 
@@ -32,10 +32,10 @@ function roundBalances(balances: Map<string, Big>): Map<string, Big> {
 }
 
 /**
- * Tính số dư từng người và danh sách chuyển khoản tối ưu.
+ * Tính số dư từng người và các lần chuyển khoản qua người đại diện thu.
  * Mọi phép tính dùng big.js để tránh sai số dấu phẩy động.
  */
-export function calculateSettlement(bill: Pick<Bill, 'people' | 'expenses'>): SettlementResult {
+export function calculateSettlement(bill: Pick<Bill, 'people' | 'expenses' | 'collectorId'>): SettlementResult {
   if (bill.people.length === 0 || bill.expenses.length === 0) {
     return { total: '0', perPerson: '0', settlements: [], transactions: [] };
   }
@@ -70,38 +70,22 @@ export function calculateSettlement(bill: Pick<Bill, 'people' | 'expenses'>): Se
     total: total.round(0, Big.roundHalfUp).toFixed(0),
     perPerson: perPerson.round(0, Big.roundHalfUp).toFixed(0),
     settlements,
-    transactions: optimizeTransactions(settlements),
+    transactions: bill.collectorId ? collectThrough(settlements, bill.collectorId) : [],
   };
 }
 
-/** Thuật toán tham lam: ghép người cần trả với người cần nhận để giảm số lần chuyển. */
-export function optimizeTransactions(settlements: Settlement[]): Transaction[] {
-  const debtors: Array<{ name: string; amount: Big }> = [];
-  const creditors: Array<{ name: string; amount: Big }> = [];
-
-  for (const s of settlements) {
-    const amount = new Big(s.amountOwed);
-    if (amount.lt(0)) debtors.push({ name: s.personName, amount: amount.abs() });
-    else if (amount.gt(0)) creditors.push({ name: s.personName, amount });
-  }
-
-  const transactions: Transaction[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < debtors.length && j < creditors.length) {
-    const debtor = debtors[i];
-    const creditor = creditors[j];
-    // Big.min() không tồn tại, dùng so sánh.
-    const amount = debtor.amount.lt(creditor.amount) ? debtor.amount : creditor.amount;
-    if (amount.gt(0)) {
-      transactions.push({ from: debtor.name, to: creditor.name, amount: amount.round(0, Big.roundHalfUp).toFixed(0) });
-    }
-    debtor.amount = debtor.amount.minus(amount);
-    creditor.amount = creditor.amount.minus(amount);
-    if (debtor.amount.eq(0)) i++;
-    if (creditor.amount.eq(0)) j++;
-  }
-  return transactions;
+/**
+ * Một người đại diện thu tiền của mọi người cần trả, rồi chuyển lại cho mọi người cần nhận.
+ * Mỗi người khác chỉ chuyển hoặc nhận đúng một lần, bằng đúng số dư của mình.
+ */
+export function collectThrough(settlements: Settlement[], collectorId: string): Transaction[] {
+  const collector = settlements.find((s) => s.personId === collectorId);
+  if (!collector) return [];
+  const others = settlements.filter((s) => s !== collector);
+  return [
+    ...others.filter((s) => s.amountOwed.startsWith('-')).map((s) => ({ from: s.personName, to: collector.personName, amount: s.amountOwed.slice(1) })),
+    ...others.filter((s) => new Big(s.amountOwed).gt(0)).map((s) => ({ from: collector.personName, to: s.personName, amount: s.amountOwed })),
+  ];
 }
 
 export interface PersonDetails {

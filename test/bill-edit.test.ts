@@ -12,7 +12,7 @@ const bill: BillInput = {
     { name: 'Vé', amount: '100000', payer: 'An', participants: ['Chi'] },
   ],
 };
-const balances = (b: BillInput) => Object.fromEntries(buildReport(normalizeBill(b)).people.map((p) => [p.name, p.balance]));
+const balances = (b: BillInput) => Object.fromEntries(buildReport(normalizeBill({ ...b, collector: b.people[0] })).people.map((p) => [p.name, p.balance]));
 
 describe('sửa bill trên bảng', () => {
   it('thêm và sửa khoản chi, chọn đủ người thì lưu là chia đều', () => {
@@ -41,22 +41,24 @@ describe('sửa bill trên bảng', () => {
       ...bill,
       people: ['An', 'Bình', 'Chi', 'Dũng'],
       expenses: [{ ...bill.expenses[0], amount: '90000' }, bill.expenses[2], { name: 'Kem', amount: '60000', payer: 'Chi' }],
-      bank: { bank: 'VCB', accountNumber: '0123456789', owner: 'An' },
+      bank: { bank: 'VCB', accountNumber: '0123456789' },
+      collector: 'An',
     };
     expect(describeChanges(bill, after)).toEqual([
       'Thêm người: Dũng',
       'Khoản "Khách sạn": 900.000₫ thành 90.000₫',
       'Thêm khoản "Kem": 60.000₫, Chi trả, chia cho cả nhóm',
       'Xoá khoản "Lẩu": 400.000₫',
-      'Tài khoản nhận tiền: chưa có thành VCB 0123456789 của An',
+      'Người đại diện thu: mặc định thành An',
+      'Tài khoản nhận tiền: chưa có thành VCB 0123456789',
     ]);
     expect(describeChanges(bill, structuredClone(bill))).toEqual([]);
   });
 
-  it('chủ tài khoản: đổi tên theo người, không cho xoá', () => {
-    const withBank: BillInput = { ...bill, bank: { bank: 'VCB', accountNumber: '0123456789', owner: 'Chi' } };
-    expect(renamePerson(withBank, 2, 'Chi Lê').bank?.owner).toBe('Chi Lê');
-    expect(() => removePerson(withBank, 2)).toThrow('Tài khoản nhận tiền là của Chi');
+  it('người đại diện thu: đổi tên theo người, không cho xoá', () => {
+    const collected: BillInput = { ...bill, collector: 'Chi' };
+    expect(renamePerson(collected, 2, 'Chi Lê').collector).toBe('Chi Lê');
+    expect(() => removePerson(collected, 2)).toThrow('Chi đang đại diện thu tiền');
   });
 
   it('không cho xoá người trả, hoặc người duy nhất chịu một khoản', () => {

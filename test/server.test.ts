@@ -29,6 +29,7 @@ const bill = {
     { name: 'Lẩu', amount: 450000, payer: 'Bình', participants: ['An', 'Bình'] },
   ],
   bank: { bank: 'VCB', accountNumber: '0123456789' },
+  collector: 'An',
 };
 
 describe('MCP server', () => {
@@ -48,7 +49,7 @@ describe('MCP server', () => {
     expect(report.people.find((p) => p.name === 'Chi')?.qr?.payload).toMatch(/^000201.*6304[0-9A-F]{4}$/);
     const text = (result.content as Array<{ type: string; text: string }>)[0].text;
     expect(text).toContain('1.650.000₫');
-    expect(text).toContain('Chuyển khoản tối ưu');
+    expect(text).toContain('An đại diện thu');
     // Bảng trong khung chat cần bill gốc để cho sửa tại chỗ.
     expect(result._meta?.bill).toMatchObject({ people: bill.people, bank: { bank: 'VCB' } });
   });
@@ -60,6 +61,17 @@ describe('MCP server', () => {
     });
     expect(result.isError).toBe(true);
     expect((result.content as Array<{ text: string }>)[0].text).toContain('Dũng');
+  });
+
+  it('thiếu người đại diện thu thì mọi tool tính toán đều từ chối và yêu cầu hỏi người dùng', async () => {
+    const { collector: _, ...missing } = bill;
+    for (const name of ['settle_bill', 'export_pdf', 'export_bill']) {
+      const result = await client.callTool({ name, arguments: { bill: missing } });
+      expect(result.isError).toBe(true);
+      expect((result.content as Array<{ text: string }>)[0].text).toContain('Hỏi người dùng ai sẽ thu tiền');
+    }
+    const empty = await client.callTool({ name: 'settle_bill', arguments: { bill: { ...missing, expenses: [] } } });
+    expect(empty.isError).toBeFalsy();
   });
 
   it('export rồi import', async () => {
