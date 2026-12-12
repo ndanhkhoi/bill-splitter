@@ -647,7 +647,7 @@
       <p class="lead">Kể ai trả khoản gì bằng tiếng Việt tự nhiên. Agent tự tính ai chuyển cho ai ít lần nhất, kèm mã QR đúng từng đồng.</p>
       <div class="endpoint-box">
         <code id="mcp-url">{{origin}}/mcp</code>
-        <button class="btn btn-primary" type="button" data-copy="mcp-url">Chép địa chỉ</button>
+        <button class="btn btn-primary" type="button" data-copy="mcp-url">Copy địa chỉ</button>
       </div>
       <div class="hero-secondary">
         <a href="#cai-dat">
@@ -668,7 +668,7 @@
     <div class="wrap split">
       <div>
         <h2>Nói sao, agent hiểu vậy</h2>
-        <p class="section-intro">Không cần mở app riêng hay nhập form từng dòng. Mọi tính toán chạy trên lõi chuẩn đồng bằng big.js, không sai số dấu phẩy động.</p>
+        <p class="section-intro">Không cần mở app riêng hay nhập form từng dòng. Server tính chính xác tới từng đồng, không để agent cộng nhẩm sai.</p>
         <dl class="feature-list">
           <div>
             <dt>Sửa trực tiếp ngay trong khung chat</dt>
@@ -722,7 +722,7 @@
             <p class="guide-note">Hỗ trợ hiển thị bảng tương tác MCP Apps trực tiếp trong khung chat.</p>
             <div class="guide-copy">
               <code id="way-claude">{{origin}}/mcp</code>
-              <button class="btn btn-quiet" type="button" data-copy="way-claude" aria-label="Chép địa chỉ cho Claude">Chép</button>
+              <button class="btn btn-quiet" type="button" data-copy="way-claude" aria-label="Copy địa chỉ cho Claude">Copy</button>
             </div>
           </article>
 
@@ -739,7 +739,7 @@
             <p class="guide-note">OpenAI ghi tính năng này dành cho gói Business, Enterprise và Edu. Quản trị viên có thể cần cấp quyền trước.</p>
             <div class="guide-copy">
               <code id="way-chatgpt">{{origin}}/mcp</code>
-              <button class="btn btn-quiet" type="button" data-copy="way-chatgpt" aria-label="Chép địa chỉ cho ChatGPT">Chép</button>
+              <button class="btn btn-quiet" type="button" data-copy="way-chatgpt" aria-label="Copy địa chỉ cho ChatGPT">Copy</button>
             </div>
           </article>
 
@@ -756,7 +756,7 @@
             <p class="guide-note">Google hiện chỉ mở cho tài khoản cá nhân từ 18 tuổi ở Mỹ, dùng tiếng Anh và bật lưu lịch sử. Tài khoản ở Việt Nam chưa thêm được.</p>
             <div class="guide-copy">
               <code id="way-gemini">{{origin}}/mcp</code>
-              <button class="btn btn-quiet" type="button" data-copy="way-gemini" aria-label="Chép địa chỉ cho Gemini">Chép</button>
+              <button class="btn btn-quiet" type="button" data-copy="way-gemini" aria-label="Copy địa chỉ cho Gemini">Copy</button>
             </div>
           </article>
         </div>
@@ -768,35 +768,35 @@
             <div><h3>Claude Code</h3><p>Chạy lệnh trong terminal để thêm qua Streamable HTTP.</p></div>
             <div class="code-well">
               <code id="way-code">claude mcp add --transport http chia-bill {{origin}}/mcp</code>
-              <button class="btn btn-copy-dark" type="button" data-copy="way-code" aria-label="Chép lệnh cho Claude Code">Chép</button>
+              <button class="btn btn-copy-dark" type="button" data-copy="way-code" aria-label="Copy lệnh cho Claude Code">Copy</button>
             </div>
           </li>
           <li class="cli-item">
             <div><h3>Codex</h3><p>Chạy lệnh trong terminal.</p></div>
             <div class="code-well">
               <code id="way-codex">codex mcp add chia-bill --url {{origin}}/mcp</code>
-              <button class="btn btn-copy-dark" type="button" data-copy="way-codex" aria-label="Chép lệnh cho Codex">Chép</button>
+              <button class="btn btn-copy-dark" type="button" data-copy="way-codex" aria-label="Copy lệnh cho Codex">Copy</button>
             </div>
           </li>
           <li class="cli-item">
             <div><h3>Antigravity CLI</h3><p>Chạy lệnh trong terminal.</p></div>
             <div class="code-well">
               <code id="way-agy">agy mcp add chia-bill {{origin}}/mcp</code>
-              <button class="btn btn-copy-dark" type="button" data-copy="way-agy" aria-label="Chép lệnh cho Antigravity CLI">Chép</button>
+              <button class="btn btn-copy-dark" type="button" data-copy="way-agy" aria-label="Copy lệnh cho Antigravity CLI">Copy</button>
             </div>
           </li>
           <li class="cli-item">
             <div><h3>Antigravity IDE</h3><p>Menu ba chấm ở khung agent, MCP Servers, Manage MCP Servers, View raw config. Thêm vào <code>mcpServers</code>.</p></div>
             <div class="code-well">
               <code id="way-agy-ide">"chia-bill": { "serverUrl": "{{origin}}/mcp" }</code>
-              <button class="btn btn-copy-dark" type="button" data-copy="way-agy-ide" aria-label="Chép cấu hình cho Antigravity IDE">Chép</button>
+              <button class="btn btn-copy-dark" type="button" data-copy="way-agy-ide" aria-label="Copy cấu hình cho Antigravity IDE">Copy</button>
             </div>
           </li>
           <li class="cli-item">
             <div><h3>Client khác dùng stdio</h3><p>Chạy trực tiếp trên máy, cần Node.js 20 trở lên.</p></div>
             <div class="code-well">
               <code id="way-stdio">npx -y github:ndanhkhoi/chia-bill-mcp</code>
-              <button class="btn btn-copy-dark" type="button" data-copy="way-stdio" aria-label="Chép lệnh chạy trên máy">Chép</button>
+              <button class="btn btn-copy-dark" type="button" data-copy="way-stdio" aria-label="Copy lệnh chạy trên máy">Copy</button>
             </div>
           </li>
         </ul>
@@ -839,7 +839,7 @@
     let timer;
     button.addEventListener('click', async () => {
       const source = document.getElementById(button.dataset.copy);
-      let message = 'Đã chép';
+      let message = 'Đã copy';
       try {
         await navigator.clipboard.writeText(source.textContent);
       } catch {
