@@ -27,10 +27,10 @@ function receipt(origin: string): string {
   });
   const transfers = report.transactions.map((t) => `<div><dt>${t.from} chuyển cho ${t.to}</dt><dd>${formatCurrency(t.amount)}</dd></div>`);
   // Mã trỏ về trang chủ, không dùng số tài khoản mẫu: số đó có thể là của người thật.
-  return `<h2>${report.billName}</h2>
+  return `<div class="receipt-head"><h2>${report.billName}</h2><span class="receipt-meta">${report.peopleCount} người · ${report.expenseCount} khoản</span></div>
 <dl>${expenses.join('')}<div class="total"><dt>Tổng chi</dt><dd>${formatCurrency(report.total)}</dd></div></dl>
 <dl class="transfers">${transfers.join('')}</dl>
-<div class="scan">${qrSvg(origin, { margin: 0 })}<p>Thêm số tài khoản, mỗi người có một mã QR đúng số tiền. Mã mẫu này chỉ mở trang bạn đang xem.</p></div>`;
+<div class="scan"><div class="scan-frame">${qrSvg(origin, { margin: 0 })}</div><p>Thêm số tài khoản, mỗi người có một mã QR đúng số tiền. Mã mẫu này chỉ mở trang bạn đang xem.</p></div>`;
 }
 
 // Logo trên nền xanh bo góc, chừa lề quanh hình.

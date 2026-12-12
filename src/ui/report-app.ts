@@ -37,6 +37,23 @@ const can = () => {
   return { download: !!caps?.downloadFile, tools: !!caps?.serverTools, context: !!caps?.updateModelContext, message: !!caps?.message };
 };
 
+// ---------- Biểu tượng cùng một bộ nét 1.75px ----------
+
+const svg = (paths: string, cls = '') =>
+  `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+
+const ICON = {
+  pencil: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>'),
+  download: svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'),
+  arrow: svg('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>'),
+  chevron: svg('<path d="m6 9 6 6 6-6"/>', 'chev'),
+  plus: svg('<path d="M12 5v14"/><path d="M5 12h14"/>'),
+  qr: svg('<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>'),
+  bank: svg('<line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/>'),
+  undo: svg('<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>'),
+  check: svg('<path d="M20 6 9 17l-5-5"/>'),
+};
+
 // ---------- Giao diện ----------
 
 const HUES = [250, 25, 150, 305, 70, 200, 345, 110];
@@ -51,77 +68,127 @@ function avatar(name: string): string {
 
 const errorLine = () => `<p class="error" role="alert">${esc(formError)}</p>`;
 const formActions = (remove = '') =>
-  `<div class="actions"><button type="button" class="primary" data-action="save">Lưu</button><button type="button" data-action="cancel">Huỷ</button>${remove}</div>`;
+  `<div class="actions"><button type="button" class="primary" data-action="save">Lưu</button><button type="button" class="secondary" data-action="cancel">Huỷ</button>${remove}</div>`;
 
 function header(): string {
   const name =
     editing?.kind === 'name'
-      ? `<form data-form="name" class="name-form"><input name="name" aria-label="Tên bill" value="${esc(report.billName)}" maxlength="200" required><button type="button" data-action="save">Lưu</button></form>`
-      : `<h1>${esc(report.billName)}</h1>${bill ? '<button class="ghost" data-action="edit-name">Đổi tên</button>' : ''}`;
+      ? `<form data-form="name" class="name-form"><input name="name" aria-label="Tên bill" value="${esc(report.billName)}" maxlength="200" required><button type="button" class="primary" data-action="save">Lưu</button><button type="button" class="ghost" data-action="cancel">Huỷ</button></form>`
+      : `<h1>${esc(report.billName)}</h1>${bill ? `<button class="ghost" data-action="edit-name" aria-label="Đổi tên bill">${ICON.pencil}<span>Đổi tên</span></button>` : ''}`;
   const { download, tools } = can();
   return `<header class="top">
-    <div class="title">${logoSvg({ left: '#fff', right: '#a9d4ff', lines: '#0064b5' })}${name}</div>
+    <div class="top-row">
+      <div class="title"><span class="brand-badge">${logoSvg({ left: '#fff', right: '#a9d4ff', lines: '#0064b5' })}</span>${name}</div>
+      ${bill && download && tools ? `<button class="secondary" data-action="pdf">${ICON.download}<span>Lưu PDF</span></button>` : ''}
+    </div>
     <div class="sum">
-      <div><strong>${money(report.total)}</strong><span>${report.peopleCount} người, ${report.expenseCount} khoản chi</span></div>
-      ${bill && download && tools ? '<button class="on-blue" data-action="pdf">Lưu PDF</button>' : ''}
+      <div class="sum-total"><small>Tổng chi</small><strong>${money(report.total)}</strong></div>
+      <div class="meta-pills">
+        <span class="pill">${report.peopleCount} người</span>
+        <span class="pill">${report.expenseCount} khoản chi</span>
+      </div>
     </div>
   </header>`;
 }
 
 function tabs(): string {
+  const qrCount = report.people.filter((p) => p.qr).length;
+  const counts: Record<Tab, number | undefined> = {
+    result: undefined,
+    expenses: report.expenseCount,
+    qr: qrCount || undefined,
+  };
   return `<div class="tabs" role="tablist">${(Object.keys(TABS) as Tab[])
-    .map((t) => `<button role="tab" id="tab-${t}" aria-controls="panel" aria-selected="${t === tab}" tabindex="${t === tab ? 0 : -1}" data-action="tab" data-tab="${t}">${TABS[t]}</button>`)
+    .map((t) => {
+      const badge = counts[t] !== undefined ? `<span class="tab-count">${counts[t]}</span>` : '';
+      return `<button role="tab" id="tab-${t}" aria-controls="panel" aria-selected="${t === tab}" tabindex="${t === tab ? 0 : -1}" data-action="tab" data-tab="${t}"><span>${TABS[t]}</span>${badge}</button>`;
+    })
     .join('')}</div>`;
 }
 
 function noticeBar(): string {
   if (!notice && sync === 'idle') return '';
-  const state = {
+  const sub = {
     idle: '',
     sending: 'Đang báo cho agent...',
     done: 'Agent đã nhận bill mới.',
-    manual: can().message ? '<button data-action="tell-agent">Báo cho agent</button>' : 'Agent chưa biết thay đổi này. Nhắn lại cho agent khi cần.',
-    failed: 'Chưa báo được cho agent. <button data-action="tell-agent">Thử lại</button>',
+    manual: can().message ? 'Chưa đồng bộ với agent.' : 'Agent chưa biết thay đổi này. Nhắn lại cho agent khi cần.',
+    failed: 'Chưa báo được cho agent.',
   }[sync];
-  return `<div class="notice" role="status"><span>${esc(notice)} ${state}</span>${undo ? '<button data-action="undo">Hoàn tác</button>' : ''}</div>`;
+  const syncBtn =
+    (sync === 'manual' && can().message) || sync === 'failed'
+      ? `<button class="secondary" data-action="tell-agent">${sync === 'failed' ? 'Thử lại' : 'Báo cho agent'}</button>`
+      : '';
+  const undoBtn = undo ? `<button class="secondary" data-action="undo">${ICON.undo}<span>Hoàn tác</span></button>` : '';
+  return `<div class="notice" role="status">
+    <span class="notice-text"><span class="sync-dot ${sync}" aria-hidden="true"></span><span>${esc(notice)}</span>${sub ? `<span class="notice-sub">${esc(sub)}</span>` : ''}</span>
+    ${syncBtn || undoBtn ? `<span class="notice-actions">${syncBtn}${undoBtn}</span>` : ''}
+  </div>`;
 }
 
 function resultPanel(): string {
+  // Mã QR luôn chuyển toàn bộ số dư vào tài khoản của bill. Chỉ gắn nó vào dòng chuyển khoản khi cả nhóm
+  // cùng chuyển cho một người, nếu không mã sẽ khác người nhận hoặc số tiền ghi trên dòng đó.
+  const oneReceiver = new Set(report.transactions.map((t) => t.to)).size === 1;
+  const payers = new Set(report.people.filter((p) => p.qr).map((p) => p.name));
   const transfers = report.transactions.length
     ? `<ul class="transfers">${report.transactions
-        .map(
-          (t) => `<li><span class="who">${avatar(t.from)}<b>${esc(t.from)}</b></span><span class="to"><small>chuyển cho</small></span>
-            <span class="who">${avatar(t.to)}<b>${esc(t.to)}</b></span><span class="amount">${money(t.amount)}</span></li>`,
-        )
+        .map((t) => {
+          const hasQr = oneReceiver && payers.has(t.from);
+          return `<li>
+            <span class="transfer-flow">
+              <span class="who">${avatar(t.from)}<b>${esc(t.from)}</b></span>
+              <span class="flow-arrow" role="img" aria-label="chuyển cho">${ICON.arrow}</span>
+              <span class="who">${avatar(t.to)}<b>${esc(t.to)}</b></span>
+            </span>
+            <span class="transfer-right">
+              <span class="amount">${money(t.amount)}</span>
+              ${hasQr ? `<button class="qr-jump" data-action="show-qr" data-name="${esc(t.from)}" aria-label="Mở mã QR của ${esc(t.from)}">${ICON.qr}<span>QR</span></button>` : ''}
+            </span>
+          </li>`;
+        })
         .join('')}</ul>`
-    : `<p class="empty">${report.expenseCount ? 'Không ai cần chuyển cho ai.' : 'Chưa có khoản chi nào.'}${
-        bill && !report.expenseCount ? ' <button class="primary" data-action="new-expense">Thêm khoản chi</button>' : ''
-      }</p>`;
+    : `<div class="empty">
+        <span class="empty-icon">${ICON.check}</span>
+        <p>${report.expenseCount ? 'Mọi người đã cân bằng, không ai cần chuyển thêm.' : 'Chưa có khoản chi nào trong bill này.'}</p>
+        ${bill && !report.expenseCount ? `<button class="primary" data-action="new-expense">${ICON.plus}<span>Thêm khoản chi</span></button>` : ''}
+      </div>`;
+
   const value = (p: PersonReport) => Math.abs(Number(p.balance));
   const max = Math.max(1, ...report.people.map(value));
   const people = report.people
     .map((p) => {
       const label = p.status === 'pay' ? `Trả thêm ${money(p.balance.slice(1))}` : p.status === 'receive' ? `Nhận lại ${money(p.balance)}` : 'Đã cân bằng';
       const items = [
-        ...p.paidExpenses.map((e) => `<li><span>Đã trả ${esc(e.name)}</span><span>${money(e.amount)}</span></li>`),
-        ...p.shares.map((s) => `<li><span>Phần ${esc(s.name)}, chia ${s.splitBetween}</span><span>${money(s.share)}</span></li>`),
+        ...p.paidExpenses.map((e) => `<li><span>Đã trả ${esc(e.name)}</span><span class="line-val in">+${money(e.amount)}</span></li>`),
+        ...p.shares.map((s) => `<li><span>Phần ${esc(s.name)} (chia ${s.splitBetween})</span><span class="line-val out">−${money(s.share)}</span></li>`),
       ].join('');
-      return `<li><details><summary>${avatar(p.name)}<span class="person"><b>${esc(p.name)}</b>
-        <span class="bar ${p.status}"><i style="width:${(value(p) / max) * 50}%"></i></span></span><span class="amount ${p.status}">${label}</span></summary>
-        <ul class="lines">${items || '<li>Chưa tham gia khoản nào.</li>'}</ul>
-        ${p.qr ? `<button data-action="show-qr" data-name="${esc(p.name)}">Mở mã QR của ${esc(p.name)}</button>` : ''}</details></li>`;
+      return `<li><details><summary>
+        ${avatar(p.name)}
+        <span class="person">
+          <b>${esc(p.name)}</b>
+          <small>Đã trả ${money(p.paid)} · Phần chịu ${money(p.share)}</small>
+          ${p.status !== 'even' ? `<span class="bar ${p.status}"><i style="width:${Math.max(6, (value(p) / max) * 100)}%"></i></span>` : ''}
+        </span>
+        <span class="person-meta"><span class="status-pill ${p.status}">${label}</span>${ICON.chevron}</span>
+      </summary>
+      <div class="person-detail">
+        <ul class="lines">${items || '<li><span>Chưa tham gia khoản nào.</span></li>'}</ul>
+        ${p.qr ? `<button class="secondary" data-action="show-qr" data-name="${esc(p.name)}">${ICON.qr}<span>Mở mã QR của ${esc(p.name)}</span></button>` : ''}
+      </div></details></li>`;
     })
     .join('');
+
   const warnings = report.expenseCount ? report.warnings.map((w) => `<p class="hint">${esc(w)}</p>`).join('') : '';
   return `<section><h2>Ai chuyển cho ai</h2>${transfers}</section>
-    ${people && report.expenseCount ? `<section><h2>Số dư từng người</h2><ul class="people">${people}</ul></section>` : ''}${warnings}`;
+    ${people && report.expenseCount ? `<section><h2>Số dư từng người</h2><ul class="card-list people">${people}</ul></section>` : ''}${warnings}`;
 }
 
 function expenseForm(b: BillInput, index: number): string {
   const e = b.expenses[index];
   return `<form data-form="expense" class="editor">
     <div class="fields">
-      <label>Tên khoản<input name="name" value="${esc(e?.name ?? '')}" maxlength="200" required placeholder="Lẩu" autocomplete="off"></label>
+      <label>Tên khoản<input name="name" value="${esc(e?.name ?? '')}" maxlength="200" required placeholder="Ví dụ: Lẩu, Tiền xe" autocomplete="off"></label>
       <label>Số tiền<input name="amount" value="${e ? esc(money(e.amount).slice(0, -1)) : ''}" maxlength="40" required placeholder="450k, 1tr2" autocomplete="off" aria-describedby="preview"><output id="preview"></output></label>
       <label>Người trả<select name="payer">${b.people.map((p) => `<option${p === e?.payer ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
     </div>
@@ -133,17 +200,19 @@ function expenseForm(b: BillInput, index: number): string {
 }
 
 function expensesPanel(): string {
-  if (!bill) return '<p class="empty">Ứng dụng này chưa gửi đủ dữ liệu để sửa tại đây. Nhắn agent để sửa bill.</p>';
+  if (!bill) {
+    return '<div class="empty"><p>Ứng dụng này chưa gửi đủ dữ liệu gốc để sửa trực tiếp. Hãy nhắn agent nếu cần chỉnh bill.</p></div>';
+  }
   const b = bill;
   const person = editing?.kind === 'person' ? editing.index : undefined;
   const people = `<div class="chips">${b.people
-    .map((p, i) => `<button class="chip" data-action="edit-person" data-index="${i}" aria-expanded="${person === i}" aria-label="Sửa ${esc(p)}">${avatar(p)}${esc(p)}</button>`)
-    .join('')}<button class="chip add" data-action="edit-person" data-index="-1" aria-expanded="${person === -1}">Thêm người</button></div>
+    .map((p, i) => `<button class="chip" data-action="edit-person" data-index="${i}" aria-expanded="${person === i}" aria-label="Sửa ${esc(p)}">${avatar(p)}<span>${esc(p)}</span></button>`)
+    .join('')}<button class="chip add" data-action="edit-person" data-index="-1" aria-expanded="${person === -1}">${ICON.plus}<span>Thêm người</span></button></div>
     ${
       person === undefined
         ? ''
-        : `<form data-form="person" class="editor"><div class="fields"><label>${person < 0 ? 'Tên người mới' : 'Đổi tên'}<input name="name" value="${esc(b.people[person] ?? '')}" maxlength="200" required autocomplete="off"></label></div>
-          ${person < 0 && b.expenses.some((e) => !e.participants) ? '<p class="hint">Các khoản đang chia cho cả nhóm sẽ tính thêm người này.</p>' : ''}
+        : `<form data-form="person" class="editor"><div class="fields"><label>${person < 0 ? 'Tên người mới' : 'Đổi tên thành viên'}<input name="name" value="${esc(b.people[person] ?? '')}" maxlength="200" required autocomplete="off"></label></div>
+          ${person < 0 && b.expenses.some((e) => !e.participants) ? '<p class="hint">Các khoản đang chia đều cho cả nhóm sẽ tự động tính thêm người này.</p>' : ''}
           ${errorLine()}${formActions(person >= 0 ? '<button type="button" class="danger" data-action="remove-person">Xoá khỏi bill</button>' : '')}</form>`
     }`;
   const current = editing?.kind === 'expense' ? editing.index : undefined;
@@ -152,21 +221,25 @@ function expensesPanel(): string {
       current === i
         ? `<li>${expenseForm(b, i)}</li>`
         : `<li><button class="expense" data-action="edit-expense" data-index="${i}">${avatar(e.payer)}<span class="person"><b>${esc(e.name)}</b>
-            <small>${esc(e.payer)} trả, ${e.participants ? `chia cho ${esc(e.participants.join(', '))}` : 'chia cho cả nhóm'}</small></span>
-            <span class="amount">${money(e.amount)}</span><span class="edit">Sửa</span></button></li>`,
+            <small>${esc(e.payer)} trả · ${e.participants ? `Chia cho ${esc(e.participants.join(', '))}` : 'Chia đều cả nhóm'}</small></span>
+            <span class="expense-right"><span class="amount">${money(e.amount)}</span><span class="edit-icon" aria-hidden="true">${ICON.pencil}</span></span></button></li>`,
     )
     .join('');
-  return `<section><h2>Người tham gia</h2>${people}</section>
-    <section><h2>Khoản chi</h2><ul class="expenses">${list}${current === -1 ? `<li>${expenseForm(b, -1)}</li>` : ''}</ul>
-    ${current === -1 ? '' : b.people.length ? '<button class="wide" data-action="new-expense">Thêm khoản chi</button>' : '<p class="empty">Thêm người trước, rồi thêm khoản chi.</p>'}</section>`;
+  const listWrap =
+    list || current === -1
+      ? `<ul class="card-list expenses">${list}${current === -1 ? `<li>${expenseForm(b, -1)}</li>` : ''}</ul>`
+      : '';
+  return `<section><h2>Người tham gia (${b.people.length})</h2>${people}</section>
+    <section><h2>Khoản chi (${b.expenses.length})</h2>${listWrap}
+    ${current === -1 ? '' : b.people.length ? `<button class="wide" data-action="new-expense">${ICON.plus}<span>Thêm khoản chi</span></button>` : '<div class="empty"><p>Thêm người tham gia trước, rồi thêm khoản chi.</p></div>'}</section>`;
 }
 
 function bankForm(): string {
   const { bank } = report;
   return `<form data-form="bank" class="editor"><div class="fields">
-    <label>Ngân hàng<input name="bank" list="banks" value="${esc(bank?.code ?? '')}" maxlength="60" required placeholder="VCB, Vietcombank" autocomplete="off"></label>
+    <label>Ngân hàng<input name="bank" list="banks" value="${esc(bank?.code ?? '')}" maxlength="60" required placeholder="VCB, Techcombank, MB..." autocomplete="off"></label>
     <label>Số tài khoản<input name="accountNumber" value="${esc(bank?.accountNumber ?? '')}" maxlength="40" required autocomplete="off"></label>
-    <label>Tên chủ tài khoản (không bắt buộc)<input name="accountName" value="${esc(bank?.accountName ?? '')}" maxlength="100" autocomplete="off"></label></div>
+    <label>Chủ tài khoản (tuỳ chọn)<input name="accountName" value="${esc(bank?.accountName ?? '')}" maxlength="100" autocomplete="off"></label></div>
     <datalist id="banks">${banks.map((b) => `<option value="${esc(b.code)}">${esc(b.shortName)}</option>`).join('')}</datalist>
     ${errorLine()}${formActions(bank ? '<button type="button" class="danger" data-action="remove-bank">Bỏ tài khoản</button>' : '')}</form>`;
 }
@@ -175,18 +248,52 @@ function qrPanel(): string {
   if (editing?.kind === 'bank') return `<section><h2>Tài khoản nhận tiền</h2>${bankForm()}</section>`;
   const { bank } = report;
   if (!bank) {
-    return `<p class="empty">Thêm tài khoản nhận tiền để mỗi người có một mã QR điền sẵn số tiền.${bill ? ' <button class="primary" data-action="edit-bank">Thêm tài khoản</button>' : ''}</p>`;
+    return `<div class="empty">
+      <span class="empty-icon">${ICON.bank}</span>
+      <p>Thêm tài khoản ngân hàng nhận tiền để tạo sẵn mã QR đúng số tiền cho từng người cần chuyển.</p>
+      ${bill ? `<button class="primary" data-action="edit-bank">${ICON.plus}<span>Thêm tài khoản nhận tiền</span></button>` : ''}
+    </div>`;
   }
-  const account = `<div class="account"><span><b>${esc(bank.shortName)} ${esc(bank.accountNumber)}</b>${bank.accountName ? `<small>${esc(bank.accountName)}</small>` : ''}</span>${bill ? '<button data-action="edit-bank">Đổi tài khoản</button>' : ''}</div>`;
+  const account = `<div class="account">
+    <span class="account-meta">
+      <span class="account-icon">${ICON.bank}</span>
+      <span><b>${esc(bank.shortName)} · ${esc(bank.accountNumber)}</b>${bank.accountName ? `<small>${esc(bank.accountName)}</small>` : ''}</span>
+    </span>
+    ${bill ? `<button class="secondary" data-action="edit-bank">${ICON.pencil}<span>Đổi tài khoản</span></button>` : ''}
+  </div>`;
   const payers = report.people.filter((p) => p.qr);
   const person = payers.find((p) => p.name === qrName) ?? payers[0];
-  if (!person?.qr) return `${account}<p class="empty">Không ai cần chuyển thêm tiền.</p>`;
-  return `<div class="chips" role="group" aria-label="Chọn người trả">${payers
-    .map((p) => `<button class="chip" data-action="show-qr" data-name="${esc(p.name)}" aria-pressed="${p === person}">${avatar(p.name)}${esc(p.name)}</button>`)
-    .join('')}</div>
-    <figure class="ticket"><figcaption><span>${esc(person.name)} trả</span><strong>${money(person.qr.amount)}</strong></figcaption>
-      ${qrSvg(person.qr.payload, { margin: 3 })}<p>${esc(person.qr.content)}</p></figure>
-    ${can().download ? '<div class="center"><button data-action="save-qr">Tải ảnh QR</button></div>' : ''}${account}`;
+  if (!person?.qr) {
+    return `${account}<div class="empty"><span class="empty-icon">${ICON.check}</span><p>Không ai cần chuyển thêm tiền.</p></div>`;
+  }
+  const selector =
+    payers.length > 1
+      ? `<div class="chips" role="group" aria-label="Chọn người chuyển khoản">${payers
+          .map(
+            (p) =>
+              `<button class="chip" data-action="show-qr" data-name="${esc(p.name)}" aria-pressed="${p === person}">${avatar(p.name)}<span>${esc(p.name)}</span><span class="chip-amt">${money(p.qr!.amount)}</span></button>`,
+          )
+          .join('')}</div>`
+      : '';
+  return `${selector}
+    <div class="qr-wrap">
+      <figure class="ticket">
+        <figcaption class="ticket-head">
+          <span class="ticket-who">${esc(person.name)} chuyển khoản</span>
+          <strong class="ticket-amt">${money(person.qr.amount)}</strong>
+        </figcaption>
+        <div class="ticket-qr">${qrSvg(person.qr.payload, { margin: 2 })}</div>
+        <div class="ticket-tear" aria-hidden="true"></div>
+        <div class="ticket-info">
+          <div class="ticket-row"><span>Ngân hàng</span><b>${esc(bank.shortName)}</b></div>
+          <div class="ticket-row"><span>Số tài khoản</span><b>${esc(bank.accountNumber)}</b></div>
+          ${bank.accountName ? `<div class="ticket-row"><span>Chủ tài khoản</span><b>${esc(bank.accountName)}</b></div>` : ''}
+          <div class="ticket-row"><span>Nội dung</span><b>${esc(person.qr.content)}</b></div>
+        </div>
+      </figure>
+      ${can().download ? `<div class="qr-actions"><button class="primary" data-action="save-qr">${ICON.download}<span>Tải ảnh QR</span></button></div>` : ''}
+    </div>
+    ${account}`;
 }
 
 /** Vẽ lại toàn bộ. focus là selector của phần tử nhận con trỏ sau khi vẽ. */
@@ -311,12 +418,12 @@ function refreshNotice(): void {
 // ---------- Tải file ----------
 
 async function busy(button: HTMLButtonElement, label: string, failed: string, work: () => Promise<void>): Promise<void> {
-  const original = button.textContent;
+  const original = button.innerHTML;
   button.disabled = true;
   button.textContent = label;
   try {
     await work();
-    button.textContent = original;
+    button.innerHTML = original;
   } catch {
     button.textContent = failed;
   }
@@ -459,7 +566,7 @@ app.ontoolresult = (result) => {
   const received = result.structuredContent as SettlementReport | undefined;
   if (result.isError || !received?.people) {
     const text = result.content?.find((c) => c.type === 'text');
-    root.innerHTML = `<p class="empty">${esc(text && 'text' in text ? String(text.text) : 'Không tính được bill.')}</p>`;
+    root.innerHTML = `<div class="empty"><p>${esc(text && 'text' in text ? String(text.text) : 'Không tính được bill.')}</p></div>`;
     return;
   }
   report = received;
