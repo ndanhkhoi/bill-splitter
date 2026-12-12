@@ -40,8 +40,8 @@ https://chiabill.khoinda.vn/mcp
 ```
 
 - **Claude (web, desktop, mobile)**: Settings > Connectors > Add custom connector, dán địa chỉ trên.
-- **ChatGPT (web)**: Plugins > dấu cộng > Add custom MCP server, dán địa chỉ, chọn No authentication. Cần gói Business, Enterprise hoặc Edu.
-- **Gemini (web)**: Settings > Connected Apps > Add a custom app, dán địa chỉ. Google hiện chỉ mở cho tài khoản cá nhân ở Mỹ, dùng tiếng Anh.
+- **ChatGPT (web)**: mở chatgpt.com/plugins > dấu `+` > **Add custom MCP server**, dán địa chỉ vào **Server URL**, chọn **No authentication**, rồi **Create as a plugin**. OpenAI ghi tính năng này dành cho gói Business, Enterprise và Edu.
+- **Gemini (web)**: Settings > Connected Apps (hoặc Personal Intelligence > Connected Apps) > Custom apps > **Add a custom app**, dán địa chỉ trên. Google hiện chỉ mở cho tài khoản cá nhân từ 18 tuổi ở Mỹ, dùng tiếng Anh và bật lưu lịch sử.
 - **Codex**: `codex mcp add chia-bill --url https://chiabill.khoinda.vn/mcp`
 - **Antigravity CLI**: `agy mcp add chia-bill https://chiabill.khoinda.vn/mcp`
 - **Antigravity IDE**: thêm `"chia-bill": { "serverUrl": "https://chiabill.khoinda.vn/mcp" }` vào `mcpServers` trong `mcp_config.json`.
@@ -126,25 +126,33 @@ Server dùng hai extension chính thức của MCP, chung một lõi tính toán
 
 ```mermaid
 flowchart LR
-  subgraph host [Ứng dụng chat]
-    agent[Agent]
-    app["Bảng quyết toán<br/>src/ui"]
+  user([Người dùng])
+
+  subgraph host [MCP Host]
+    agent["LLM Agent<br/>MCP Client"]
+    app["MCP App<br/>iframe sandbox"]
   end
-  subgraph server [Chia Bill MCP]
-    tools["Tool<br/>src/server.ts"]
-    ui["ui://chia-bill/report.html"]
-    skill["skill://chia-bill/SKILL.md"]
+
+  subgraph server ["MCP Server (stateless)"]
+    skill[Skill]
+    tools[Tools]
+    ui[UI Resource]
+    core[["Core logic"]]
   end
-  domain["Lõi tính toán<br/>src/domain"]
+
+  user -- "chat" --> agent
+  user -- "thao tác trực tiếp" --> app
   agent -- "đọc quy trình" --> skill
-  agent -- "settle_bill" --> tools
-  tools -- "kết quả" --> app
-  ui -- "HTML" --> app
-  app -- "bill đã sửa" --> agent
-  app -- "export_pdf" --> tools
-  tools --- domain
-  app --- domain
+  agent -- "tool call" --> tools
+  tools -- "tool result" --> agent
+  ui -. "HTML" .-> app
+  agent -- "tool result (postMessage)" --> app
+  app -- "cập nhật model context" --> agent
+  tools --> core
+  app -. "dùng chung" .-> core
 ```
+
+Host và server nói chuyện bằng JSON-RPC qua Streamable HTTP hoặc stdio. MCP App không gọi thẳng server mà luôn đi qua host.
 
 Sửa code thì đọc [AGENTS.md](AGENTS.md), hướng dẫn dùng chung cho mọi agent lập trình.
 

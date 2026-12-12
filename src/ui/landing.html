@@ -9,121 +9,616 @@
 <meta property="og:description" content="Kể ai trả khoản gì. Agent tính ai chuyển cho ai, kèm mã QR đúng số tiền.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{{origin}}/">
-<meta name="theme-color" content="#0064b5">
+<meta name="theme-color" content="#f7f9fc">
 <link rel="icon" href="data:image/svg+xml,{{favicon}}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
   :root {
-    --table: oklch(50% 0.15 250);
-    --table-line: oklch(66% 0.11 250);
-    --paper: oklch(98.5% 0.004 250);
-    --paper-2: oklch(95% 0.012 250);
-    --line: oklch(86% 0.015 250);
-    --ink: oklch(22% 0.03 255);
-    --ink-2: oklch(42% 0.03 255);
-    --stool: oklch(52% 0.19 27);
+    --bg: oklch(98.6% 0.004 250);
+    --surface: oklch(100% 0 0);
+    --surface-tint: oklch(95.8% 0.012 250);
+    --surface-code: oklch(19% 0.02 255);
+    --border: oklch(90% 0.012 250);
+    --border-strong: oklch(82% 0.018 250);
 
-    --display: "Bricolage Grotesque", "Be Vietnam Pro", system-ui, sans-serif;
-    --body: "Be Vietnam Pro", system-ui, sans-serif;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --step--1: 0.875rem;
-    --step-0: 1.0625rem;
-    --step-1: 1.3125rem;
-    --step-3: clamp(1.875rem, 1.5rem + 1.7vw, 2.75rem);
-    --step-5: clamp(2.75rem, 1.7rem + 4.6vw, 5rem);
+    --ink: oklch(19% 0.025 255);
+    --ink-2: oklch(44% 0.024 255);
+    --ink-3: oklch(54% 0.02 255);
+    --ink-on-dark: oklch(96% 0.006 250);
+
+    --accent: #0064b5;
+    --accent-hover: #005195;
+    --accent-soft: oklch(94.5% 0.032 250);
+    --accent-ink: #004e8e;
+    --pay: oklch(52% 0.18 26);
+    --pay-soft: oklch(95.5% 0.028 26);
+    --ok: oklch(46% 0.13 155);
+    --ok-soft: oklch(95% 0.03 155);
+
+    --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+    --text-base: 1.0625rem;
+    --text-lg: 1.1875rem;
+    --text-h2: clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem);
+    --text-h1: clamp(2.35rem, 1.55rem + 3.2vw, 3.85rem);
 
     --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
-    --section: clamp(64px, 5vw + 40px, 128px);
-    --gutter: clamp(20px, 4vw, 48px);
-    --radius: 10px;
+    --section: clamp(64px, 6vw + 32px, 112px);
+    --gutter: clamp(20px, 4vw, 40px);
+    --radius-sm: 8px;
+    --radius: 12px;
+    --radius-lg: 16px;
+    --shadow-card: 0 1px 2px oklch(22% 0.04 255 / 0.06), 0 12px 32px oklch(22% 0.05 255 / 0.08);
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
+
   * { box-sizing: border-box; margin: 0; }
   html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  body { font: 400 var(--step-0)/1.6 var(--body); color: var(--ink); background: var(--paper); }
-  h1, h2 { font-family: var(--display); font-weight: 700; line-height: 1.1; letter-spacing: -0.025em; text-wrap: balance; }
-  h1 { font-size: var(--step-5); }
-  h2 { font-size: var(--step-3); }
+  body {
+    font: 400 var(--text-base)/1.6 var(--font-sans);
+    color: var(--ink);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    text-wrap: balance;
+  }
+  h1 { font-size: var(--text-h1); line-height: 1.08; }
+  h2 { font-size: var(--text-h2); line-height: 1.15; }
   p { text-wrap: pretty; }
   a { color: inherit; text-underline-offset: 4px; }
-  a:hover { text-decoration-thickness: 2px; }
-  :focus-visible { outline: 3px solid var(--table); outline-offset: 3px; border-radius: var(--s1); }
-  .on-table :focus-visible { outline-color: var(--paper); }
-  .wrap { max-width: 1200px; margin-inline: auto; padding-inline: var(--gutter); }
-  .on-table { background: var(--table); color: var(--paper); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: var(--s1); }
 
-  nav { display: flex; justify-content: space-between; align-items: center; min-height: 72px; }
-  nav a { display: inline-flex; align-items: center; min-height: 44px; }
-  .brand { font: 700 var(--step-1)/1 var(--display); text-decoration: none; gap: var(--s3); }
-  .brand svg { width: 44px; height: 44px; transition: transform 240ms var(--ease); }
-  .brand:hover svg { transform: rotate(-6deg); }
+  .wrap { max-width: 1140px; margin-inline: auto; padding-inline: var(--gutter); }
 
-  .hero { overflow: hidden; }
-  .hero-grid { display: grid; gap: var(--s8); padding-block: var(--s6) var(--s9); }
+  /* Nav */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 64px;
+    gap: var(--s4);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s3);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    min-height: 44px;
+  }
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    flex: none;
+    transition: transform 220ms var(--ease);
+  }
+  .brand-mark svg { width: 22px; height: 22px; }
+  .brand:hover .brand-mark { transform: rotate(-6deg) scale(1.04); }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: var(--s5);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  .nav-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: none;
+    transition: color 180ms var(--ease);
+  }
+  .nav-links a:hover { color: var(--ink); }
+
+  /* Hero */
+  .hero {
+    padding-block: clamp(40px, 5vw, 72px) var(--section);
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-grid {
+    display: grid;
+    gap: var(--s7);
+    align-items: center;
+  }
   .hero-copy { min-width: 0; }
-  .lead { font-size: var(--step-1); line-height: 1.5; max-width: 32ch; margin-top: var(--s5); }
-  .address { margin-top: var(--s6); max-width: 520px; }
-  .address code { display: block; padding: var(--s3) 0; border-bottom: 1px solid var(--table-line); font: 400 var(--step-0)/1.5 var(--mono); overflow-wrap: anywhere; }
-  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); margin-top: var(--s5); }
-  .actions a { display: inline-flex; align-items: center; min-height: 44px; }
+  .hero-copy h1 { max-width: 13ch; }
+  .lead {
+    margin-top: var(--s5);
+    font-size: var(--text-lg);
+    line-height: 1.55;
+    color: var(--ink-2);
+    max-width: 38ch;
+  }
 
-  button { font: 600 var(--step-0)/1.2 var(--body); min-height: 48px; padding: var(--s3) var(--s5); border: 0; border-radius: var(--radius); cursor: pointer; transition: transform 120ms var(--ease), background-color 200ms var(--ease); }
-  button:active { transform: translateY(2px); }
-  .primary { background: var(--paper); color: var(--ink); min-width: 168px; }
-  .primary:hover { background: var(--paper-2); transform: translateY(-2px); }
-  .primary:active { transform: translateY(2px); }
-  .quiet { background: var(--paper-2); color: var(--ink); min-width: 104px; min-height: 44px; font-size: var(--step--1); padding: var(--s2) var(--s4); }
-  .quiet:hover { background: var(--line); }
+  /* Unified MCP URL copy bar */
+  .endpoint-box {
+    margin-top: var(--s6);
+    max-width: 520px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 6px 6px 6px var(--s4);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s3);
+    box-shadow: 0 1px 2px oklch(22% 0.04 255 / 0.04);
+  }
+  .endpoint-box code {
+    flex: 1 1 220px;
+    min-width: 0;
+    font: 500 var(--text-sm)/1.4 var(--font-mono);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s2);
+    min-height: 44px;
+    padding: 0 var(--s5);
+    border: 0;
+    border-radius: var(--radius-sm);
+    font: 600 var(--text-sm)/1 var(--font-sans);
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 180ms var(--ease), transform 120ms var(--ease), color 180ms var(--ease), border-color 180ms var(--ease);
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn svg { width: 16px; height: 16px; flex: none; }
+  .btn-primary { background: var(--accent); color: #fff; min-width: 148px; }
+  .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(1px); }
+  .btn-primary.copied { background: var(--ok); }
 
-  .receipt-wrap { justify-self: center; width: 100%; max-width: 400px; filter: drop-shadow(0 2px 2px oklch(25% 0.08 255 / 0.25)) drop-shadow(0 20px 28px oklch(25% 0.08 255 / 0.3)); animation: place 700ms var(--ease); }
-  @keyframes place { from { transform: translateY(-32px) rotate(-2deg); } }
-  .receipt { background: var(--paper); color: var(--ink); padding: var(--s7) var(--s5); font-variant-numeric: tabular-nums;
-    --tooth: 12px;
-    mask: conic-gradient(from 135deg at top, #000 90deg, #0000 0) 50% 0 / var(--tooth) 51% repeat-x, conic-gradient(from -45deg at bottom, #000 90deg, #0000 0) 50% 100% / var(--tooth) 51% repeat-x; }
-  .receipt h2 { font-size: var(--step-1); letter-spacing: 0; }
-  .receipt dl { margin-top: var(--s4); }
-  .receipt dl > div { display: grid; grid-template-columns: 1fr auto; column-gap: var(--s4); padding-block: var(--s2); }
-  .receipt dd { text-align: right; }
-  .receipt small { grid-column: 1 / -1; font-size: var(--step--1); color: var(--ink-2); line-height: 1.4; }
-  .receipt .total, .receipt .transfers { border-top: 1px dashed var(--ink-2); margin-top: var(--s2); padding-top: var(--s3); }
-  .receipt .total, .receipt .transfers dd { font-weight: 600; }
-  .receipt .transfers dd { color: var(--stool); }
-  .scan { display: grid; grid-template-columns: 96px 1fr; gap: var(--s4); align-items: center; margin-top: var(--s4); font-size: var(--step--1); line-height: 1.45; color: var(--ink-2); }
+  .btn-quiet {
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+    min-width: 68px;
+    min-height: 36px;
+    padding: 0 var(--s3);
+    font-size: var(--text-xs);
+    flex: none;
+  }
+  .btn-quiet:hover { background: var(--surface-tint); border-color: var(--ink-3); }
+  .btn-quiet.copied { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
+
+  .hero-secondary {
+    margin-top: var(--s4);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2) var(--s5);
+    font-size: var(--text-sm);
+    color: var(--ink-2);
+  }
+  .hero-secondary a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-weight: 600;
+    color: var(--accent-ink);
+    text-decoration: none;
+  }
+  .hero-secondary a:hover { text-decoration: underline; }
+  .hero-secondary a svg { width: 16px; height: 16px; transition: transform 180ms var(--ease); }
+  .hero-secondary a:hover svg { transform: translateY(2px); }
+
+  /* Signature: Chat-to-Receipt Stage */
+  .stage {
+    background: var(--surface-tint);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: var(--s5);
+    display: grid;
+    gap: var(--s4);
+  }
+  .prompt-bubble {
+    justify-self: end;
+    max-width: 92%;
+    background: var(--accent);
+    color: #fff;
+    padding: var(--s3) var(--s4);
+    border-radius: var(--radius) var(--radius) 4px var(--radius);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+  }
+  .receipt {
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: var(--s5);
+    box-shadow: var(--shadow-card);
+    font-variant-numeric: tabular-nums;
+    animation: settle-in 520ms var(--ease);
+  }
+  @keyframes settle-in {
+    from { opacity: 0.7; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .receipt-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding-bottom: var(--s3);
+    border-bottom: 1px solid var(--border);
+  }
+  .receipt h2 { font-size: var(--text-base); letter-spacing: -0.015em; }
+  .receipt-meta {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--ink-2);
+    background: var(--surface-tint);
+    padding: 3px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .receipt dl { margin-top: var(--s3); }
+  .receipt dl > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: var(--s4);
+    padding-block: 6px;
+    align-items: baseline;
+  }
+  .receipt dt { font-size: var(--text-sm); font-weight: 500; }
+  .receipt dd { text-align: right; font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
+  .receipt small { grid-column: 1 / -1; font-size: var(--text-xs); color: var(--ink-2); line-height: 1.4; margin-top: 2px; }
+  .receipt .total {
+    border-top: 1px dashed var(--border-strong);
+    margin-top: var(--s2);
+    padding-top: var(--s3);
+  }
+  .receipt .total dt { color: var(--ink-2); font-weight: 600; }
+  .receipt .total dd { font-size: var(--text-base); font-weight: 700; color: var(--ink); }
+  .receipt .transfers {
+    margin-top: var(--s3);
+    padding: var(--s3);
+    background: var(--surface-tint);
+    border-radius: var(--radius-sm);
+  }
+  .receipt .transfers > div { padding-block: 4px; }
+  .receipt .transfers dt { font-size: var(--text-sm); color: var(--ink); }
+  .receipt .transfers dd { color: var(--pay); font-weight: 700; }
+  .scan {
+    display: grid;
+    grid-template-columns: 76px 1fr;
+    gap: var(--s4);
+    align-items: center;
+    margin-top: var(--s4);
+    padding-top: var(--s4);
+    border-top: 1px solid var(--border);
+    font-size: var(--text-xs);
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .scan-frame {
+    padding: 4px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
   .scan svg { display: block; width: 100%; height: auto; }
 
-  section.plain { padding-block: var(--section); }
-  .split { display: grid; gap: var(--s7); }
-  .split p { margin-top: var(--s5); max-width: 46ch; color: var(--ink-2); }
-  blockquote { margin-top: var(--s6); padding: var(--s5); background: var(--paper-2); border-radius: var(--radius); font-size: var(--step-1); line-height: 1.5; max-width: 30em; }
-  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; align-self: end; }
-  th { text-align: left; font-size: var(--step--1); font-weight: 600; color: var(--ink-2); padding-bottom: var(--s3); }
-  td { padding-block: var(--s4); border-top: 1px solid var(--line); font-size: var(--step-1); }
-  th:last-child, td:last-child { text-align: right; }
-  td:last-child { font-weight: 600; }
+  /* Section 1: Capabilities + Amount Parsing */
+  section.section { padding-block: var(--section); }
+  .section + .section { border-top: 1px solid var(--border); }
+  .split { display: grid; gap: var(--s7); align-items: start; }
+  .section-intro { max-width: 46ch; margin-top: var(--s4); color: var(--ink-2); }
 
-  .install { padding-bottom: var(--section); }
-  .install h3 { font: 700 var(--step-1)/1.3 var(--display); margin-top: var(--s7); }
-  .ways { list-style: none; padding: 0; margin-top: var(--s4); }
-  .ways li { display: grid; gap: var(--s3) var(--s6); padding-block: var(--s5); border-top: 1px solid var(--line); }
-  .ways li > * { min-width: 0; }
-  .ways h4 { font: 600 var(--step-1)/1.4 var(--body); }
-  .ways p { color: var(--ink-2); font-size: var(--step--1); max-width: 40ch; }
-  .ways code { font: 400 var(--step--1)/1.6 var(--mono); overflow-wrap: anywhere; }
-  .ways button { justify-self: start; }
+  .feature-list { margin-top: var(--s6); }
+  .feature-list > div {
+    padding-block: var(--s4);
+    border-top: 1px solid var(--border);
+  }
+  .feature-list dt { font-size: var(--text-base); font-weight: 600; color: var(--ink); }
+  .feature-list dd { margin-top: var(--s1); font-size: var(--text-sm); color: var(--ink-2); max-width: 46ch; }
 
-  .close { padding-block: var(--section) var(--s6); }
-  .close h2 { max-width: 18ch; }
-  .close p { margin-top: var(--s5); max-width: 52ch; }
-  footer { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s6); margin-top: var(--s8); padding-top: var(--s4); border-top: 1px solid var(--table-line); }
-  footer a { display: inline-flex; align-items: center; min-height: 44px; }
+  .parse-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: var(--s5);
+  }
+  .parse-card-title {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--ink-2);
+    margin-bottom: var(--s3);
+  }
+  .parse-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .parse-table th {
+    text-align: left;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--ink-3);
+    padding-bottom: var(--s3);
+  }
+  .parse-table td {
+    padding-block: var(--s3);
+    border-top: 1px solid var(--border);
+    font-size: var(--text-base);
+  }
+  .parse-table td:first-child {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--accent-ink);
+    font-weight: 500;
+  }
+  .parse-table th:last-child,
+  .parse-table td:last-child { text-align: right; }
+  .parse-table td:last-child { font-weight: 600; color: var(--ink); }
+
+  /* Section 2: Install with Segmented Switcher */
+  .install-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s5);
+  }
+  .install-head p { margin-top: var(--s3); color: var(--ink-2); max-width: 44ch; }
+
+  .seg-tabs {
+    display: inline-flex;
+    background: var(--surface-tint);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 4px;
+    gap: 4px;
+  }
+  .seg-tabs button {
+    min-height: 44px;
+    padding: 0 var(--s4);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink-2);
+    font: 600 var(--text-sm)/1 var(--font-sans);
+    cursor: pointer;
+    transition: background-color 180ms var(--ease), color 180ms var(--ease), box-shadow 180ms var(--ease);
+  }
+  .seg-tabs button:hover { color: var(--ink); }
+  .seg-tabs button[aria-selected="true"] {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px oklch(22% 0.04 255 / 0.08);
+  }
+
+  .install-panel { margin-top: var(--s6); }
+  .install-panel[hidden] { display: none; }
+
+  .chat-grid {
+    display: grid;
+    gap: var(--s4);
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  }
+  .guide-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: var(--s5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+  }
+  .guide-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+  }
+  .guide-card h3 { font-size: var(--text-lg); letter-spacing: -0.015em; }
+  .guide-tag {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--accent-ink);
+    background: var(--accent-soft);
+    padding: 3px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .steps {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--s2);
+    font-size: var(--text-sm);
+    color: var(--ink-2);
+    line-height: 1.55;
+  }
+  .steps li {
+    display: grid;
+    grid-template-columns: 20px 1fr;
+    gap: var(--s2);
+    align-items: start;
+  }
+  .step-n {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--accent-ink);
+    padding-top: 2px;
+  }
+  .steps strong { color: var(--ink); font-weight: 600; }
+  .steps code {
+    font: 500 0.85em/1.4 var(--font-mono);
+    background: var(--surface-tint);
+    padding: 1px 6px;
+    border-radius: 5px;
+    color: var(--ink);
+  }
+  .guide-note {
+    font-size: var(--text-xs);
+    color: var(--ink-2);
+    line-height: 1.5;
+    padding-top: var(--s3);
+    border-top: 1px solid var(--border);
+  }
+  .guide-note a { color: var(--accent-ink); font-weight: 500; }
+  .guide-copy {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding: 6px 6px 6px var(--s3);
+    background: var(--surface-tint);
+    border-radius: var(--radius-sm);
+  }
+  .guide-copy code {
+    font: 500 0.75rem/1.4 var(--font-mono);
+    color: var(--ink);
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Coding agents list */
+  .cli-list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--s3);
+  }
+  .cli-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: var(--s4) var(--s5);
+    display: grid;
+    gap: var(--s3) var(--s5);
+    align-items: center;
+  }
+  .cli-item > * { min-width: 0; }
+  .cli-item h3 { font-size: var(--text-base); font-weight: 600; letter-spacing: -0.01em; }
+  .cli-item p { margin-top: 2px; font-size: var(--text-xs); color: var(--ink-2); }
+  .code-well {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    background: var(--surface-code);
+    color: var(--ink-on-dark);
+    padding: var(--s2) var(--s2) var(--s2) var(--s4);
+    border-radius: var(--radius-sm);
+  }
+  .code-well code {
+    font: 400 var(--text-xs)/1.5 var(--font-mono);
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .code-well .btn-copy-dark {
+    background: oklch(28% 0.025 255);
+    color: var(--ink-on-dark);
+    border: 1px solid oklch(36% 0.025 255);
+    min-height: 36px;
+    padding: 0 var(--s3);
+    font-size: var(--text-xs);
+    flex: none;
+  }
+  .code-well .btn-copy-dark:hover { background: oklch(34% 0.025 255); }
+  .code-well .btn-copy-dark.copied { background: var(--ok); border-color: var(--ok); color: #fff; }
+
+  /* Closing privacy band */
+  .closing {
+    background: var(--surface-tint);
+    border-top: 1px solid var(--border);
+    padding-block: var(--s8) var(--s6);
+  }
+  .closing-grid { display: grid; gap: var(--s6); align-items: end; }
+  .closing h2 { max-width: 22ch; }
+  .closing p { margin-top: var(--s4); color: var(--ink-2); max-width: 54ch; }
+  .closing-points {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s5);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .closing-points li { display: inline-flex; align-items: center; gap: var(--s2); }
+  .closing-points svg { width: 16px; height: 16px; color: var(--ok); flex: none; }
+
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s3) var(--s6);
+    margin-top: var(--s7);
+    padding-top: var(--s5);
+    border-top: 1px solid var(--border);
+    font-size: var(--text-sm);
+    color: var(--ink-2);
+  }
+  .footer-links { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); }
+  footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: none;
+  }
+  footer a:hover { color: var(--ink); text-decoration: underline; }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 
   @media (min-width: 900px) {
-    .hero-grid { grid-template-columns: 7fr 5fr; align-items: center; padding-block: var(--s6) var(--s9); }
-    .receipt-wrap { transform: rotate(2deg); justify-self: end; }
-    .split { grid-template-columns: 6fr 5fr; gap: var(--s9); }
-    .ways li { grid-template-columns: 4fr 7fr auto; align-items: center; }
+    .hero-grid { grid-template-columns: 7fr 5fr; gap: var(--s8); }
+    .split { grid-template-columns: 6fr 5fr; gap: var(--s8); }
+    .cli-item { grid-template-columns: minmax(210px, 4fr) minmax(0, 8fr); }
+    .closing-grid { grid-template-columns: 7fr 5fr; }
+  }
+  @media (max-width: 520px) {
+    .nav-links { gap: var(--s4); }
+    .nav-links .hide-sm { display: none; }
+    .endpoint-box { padding: var(--s3); }
+    .endpoint-box .btn-primary { width: 100%; }
+    .btn-quiet { min-height: 44px; padding: 0 var(--s4); }
+    .stage { padding: var(--s4); }
+    .receipt { padding: var(--s4); }
+    .receipt-head { flex-wrap: wrap; }
+    .seg-tabs { width: 100%; }
+    .seg-tabs button { flex: 1; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -132,105 +627,213 @@
 </style>
 </head>
 <body>
-<header class="on-table hero">
+<div class="topbar">
   <div class="wrap">
-    <nav aria-label="Chính">
-      <a class="brand" href="/">{{logo}}Chia Bill</a>
-      <a href="https://github.com/ndanhkhoi/chia-bill-mcp">Mã nguồn</a>
-    </nav>
-    <div class="hero-grid">
-      <div class="hero-copy">
-        <h1>Ăn xong rồi, để agent chia bill.</h1>
-        <p class="lead">Kể ai trả khoản gì. Agent tính ai chuyển cho ai, kèm mã QR đúng số tiền.</p>
-        <div class="address"><code id="mcp-url">{{origin}}/mcp</code></div>
-        <div class="actions">
-          <button class="primary" type="button" data-copy="mcp-url">Chép địa chỉ</button>
-          <a href="#cai-dat">Xem cách cài</a>
-        </div>
+    <nav aria-label="Điều hướng chính">
+      <a class="brand" href="/"><span class="brand-mark">{{logo}}</span>Chia Bill</a>
+      <div class="nav-links">
+        <a class="hide-sm" href="#cach-hoat-dong">Cách hoạt động</a>
+        <a href="#cai-dat">Cài đặt</a>
+        <a href="https://github.com/ndanhkhoi/chia-bill-mcp">GitHub</a>
       </div>
-      <div class="receipt-wrap"><article class="receipt" aria-label="Ví dụ kết quả chia bill">{{receipt}}</article></div>
+    </nav>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1>Ăn xong rồi, để agent chia bill.</h1>
+      <p class="lead">Kể ai trả khoản gì bằng tiếng Việt tự nhiên. Agent tự tính ai chuyển cho ai ít lần nhất, kèm mã QR đúng từng đồng.</p>
+      <div class="endpoint-box">
+        <code id="mcp-url">{{origin}}/mcp</code>
+        <button class="btn btn-primary" type="button" data-copy="mcp-url">Chép địa chỉ</button>
+      </div>
+      <div class="hero-secondary">
+        <a href="#cai-dat">
+          <span>Xem hướng dẫn cài vào Claude, ChatGPT, Gemini</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+        </a>
+      </div>
+    </div>
+    <div class="stage">
+      <p class="prompt-bubble">Đi Đà Lạt 3 người An, Bình, Chi. An trả khách sạn 1tr8, Bình trả lẩu 450k nhưng chỉ An với Bình ăn. Chia giúp.</p>
+      <article class="receipt" aria-label="Ví dụ kết quả chia bill">{{receipt}}</article>
     </div>
   </div>
 </header>
+
 <main>
-  <section class="plain">
+  <section class="section" id="cach-hoat-dong">
     <div class="wrap split">
       <div>
         <h2>Nói sao, agent hiểu vậy</h2>
-        <p>Không cần nhập form. Tờ bill phía trên ra từ đúng một câu này:</p>
-        <blockquote>Đi Đà Lạt 3 người An, Bình, Chi. An trả khách sạn 1tr8, Bình trả lẩu 450k nhưng chỉ An với Bình ăn. Chia giúp.</blockquote>
+        <p class="section-intro">Không cần mở app riêng hay nhập form từng dòng. Mọi tính toán chạy trên lõi chuẩn đồng bằng big.js, không sai số dấu phẩy động.</p>
+        <dl class="feature-list">
+          <div>
+            <dt>Sửa trực tiếp ngay trong khung chat</dt>
+            <dd>Hỗ trợ chuẩn MCP Apps. Thêm, sửa, xoá khoản chi hoặc đổi người chia ngay trên bảng kết quả, bill mới tự đồng bộ lại với agent.</dd>
+          </div>
+          <div>
+            <dt>Mã QR chuyển khoản chuẩn NAPAS</dt>
+            <dd>Thêm số tài khoản ngân hàng, mỗi người cần trả có ngay một mã QR điền sẵn đúng số tiền và nội dung, quét được bằng mọi app ngân hàng Việt Nam.</dd>
+          </div>
+          <div>
+            <dt>Xuất PDF khổ A4 gửi cả nhóm</dt>
+            <dd>Tạo file PDF rõ ràng gồm bảng chuyển khoản, chi tiết từng người và mã QR riêng để gửi thẳng vào nhóm chat.</dd>
+          </div>
+        </dl>
       </div>
-      <table>
-        <thead><tr><th scope="col">Bạn viết</th><th scope="col">Chia Bill đọc</th></tr></thead>
-        <tbody>{{amounts}}</tbody>
-      </table>
+      <div class="parse-card">
+        <p class="parse-card-title">Hiểu cách viết tiền quen thuộc của người Việt</p>
+        <table class="parse-table">
+          <thead><tr><th scope="col">Bạn viết</th><th scope="col">Chia Bill đọc</th></tr></thead>
+          <tbody>{{amounts}}</tbody>
+        </table>
+      </div>
     </div>
   </section>
-  <section class="install" id="cai-dat">
+
+  <section class="section" id="cai-dat">
     <div class="wrap">
-      <h2>Thêm vào agent của bạn</h2>
-      <h3>Ứng dụng chat</h3>
-      <ul class="ways">
-        <li>
-          <div><h4>Claude</h4><p>Settings, Connectors, Add custom connector, dán địa chỉ.</p></div>
-          <code id="way-claude">{{origin}}/mcp</code>
-          <button class="quiet" type="button" data-copy="way-claude" aria-label="Chép địa chỉ cho Claude">Chép</button>
-        </li>
-        <li>
-          <div><h4>ChatGPT</h4><p>Trên web: Plugins, dấu cộng, Add custom MCP server. Dán địa chỉ, chọn No authentication. Cần gói Business, Enterprise hoặc Edu.</p></div>
-          <code id="way-chatgpt">{{origin}}/mcp</code>
-          <button class="quiet" type="button" data-copy="way-chatgpt" aria-label="Chép địa chỉ cho ChatGPT">Chép</button>
-        </li>
-        <li>
-          <div><h4>Gemini</h4><p>Trên web: Settings, Connected Apps, Add a custom app, dán địa chỉ. Google mới mở cho tài khoản cá nhân ở Mỹ, dùng tiếng Anh.</p></div>
-          <code id="way-gemini">{{origin}}/mcp</code>
-          <button class="quiet" type="button" data-copy="way-gemini" aria-label="Chép địa chỉ cho Gemini">Chép</button>
-        </li>
-      </ul>
-      <h3>Agent lập trình</h3>
-      <ul class="ways">
-        <li>
-          <div><h4>Claude Code</h4><p>Chạy lệnh trong terminal.</p></div>
-          <code id="way-code">claude mcp add --transport http chia-bill {{origin}}/mcp</code>
-          <button class="quiet" type="button" data-copy="way-code" aria-label="Chép lệnh cho Claude Code">Chép</button>
-        </li>
-        <li>
-          <div><h4>Codex</h4><p>Chạy lệnh trong terminal.</p></div>
-          <code id="way-codex">codex mcp add chia-bill --url {{origin}}/mcp</code>
-          <button class="quiet" type="button" data-copy="way-codex" aria-label="Chép lệnh cho Codex">Chép</button>
-        </li>
-        <li>
-          <div><h4>Antigravity CLI</h4><p>Chạy lệnh trong terminal.</p></div>
-          <code id="way-agy">agy mcp add chia-bill {{origin}}/mcp</code>
-          <button class="quiet" type="button" data-copy="way-agy" aria-label="Chép lệnh cho Antigravity CLI">Chép</button>
-        </li>
-        <li>
-          <div><h4>Antigravity IDE</h4><p>Menu ba chấm ở khung agent, MCP Servers, Manage MCP Servers, View raw config. Thêm vào mcpServers.</p></div>
-          <code id="way-agy-ide">"chia-bill": { "serverUrl": "{{origin}}/mcp" }</code>
-          <button class="quiet" type="button" data-copy="way-agy-ide" aria-label="Chép cấu hình cho Antigravity IDE">Chép</button>
-        </li>
-        <li>
-          <div><h4>Client khác dùng stdio</h4><p>Chạy trên máy, cần Node.js 20 trở lên.</p></div>
-          <code id="way-stdio">npx -y github:ndanhkhoi/chia-bill-mcp</code>
-          <button class="quiet" type="button" data-copy="way-stdio" aria-label="Chép lệnh chạy trên máy">Chép</button>
-        </li>
-      </ul>
+      <div class="install-head">
+        <div>
+          <h2>Thêm vào agent của bạn</h2>
+          <p>Dùng bản công khai miễn phí qua Streamable HTTP, hoặc tự chạy trên máy qua stdio.</p>
+        </div>
+        <div class="seg-tabs" role="tablist" aria-label="Chọn loại ứng dụng">
+          <button type="button" role="tab" id="tab-chat" aria-controls="panel-chat" aria-selected="true" data-tab="chat">Ứng dụng chat</button>
+          <button type="button" role="tab" id="tab-dev" aria-controls="panel-dev" aria-selected="false" tabindex="-1" data-tab="dev">Agent lập trình</button>
+        </div>
+      </div>
+
+      <div id="panel-chat" class="install-panel" role="tabpanel" aria-labelledby="tab-chat">
+        <div class="chat-grid">
+          <article class="guide-card">
+            <div class="guide-card-head">
+              <h3>Claude</h3>
+              <span class="guide-tag">Web, Desktop, Mobile</span>
+            </div>
+            <ol class="steps">
+              <li><span class="step-n">1</span><span>Mở <strong>Settings</strong>, chọn mục <strong>Connectors</strong>.</span></li>
+              <li><span class="step-n">2</span><span>Chọn <strong>Add custom connector</strong>, đặt tên tuỳ ý rồi dán địa chỉ MCP server bên dưới.</span></li>
+              <li><span class="step-n">3</span><span>Lưu lại và bắt đầu kể các khoản chi trong đoạn chat mới.</span></li>
+            </ol>
+            <p class="guide-note">Hỗ trợ hiển thị bảng tương tác MCP Apps trực tiếp trong khung chat.</p>
+            <div class="guide-copy">
+              <code id="way-claude">{{origin}}/mcp</code>
+              <button class="btn btn-quiet" type="button" data-copy="way-claude" aria-label="Chép địa chỉ cho Claude">Chép</button>
+            </div>
+          </article>
+
+          <article class="guide-card">
+            <div class="guide-card-head">
+              <h3>ChatGPT</h3>
+              <span class="guide-tag">Web</span>
+            </div>
+            <ol class="steps">
+              <li><span class="step-n">1</span><span>Mở <strong>chatgpt.com/plugins</strong>, bấm dấu <strong>+</strong>, chọn <strong>Add custom MCP server</strong>.</span></li>
+              <li><span class="step-n">2</span><span>Đặt tên, dán địa chỉ vào ô <strong>Server URL</strong>, chọn <strong>No authentication</strong>.</span></li>
+              <li><span class="step-n">3</span><span>Đánh dấu đồng ý, bấm <strong>Create as a plugin</strong> rồi cài plugin. Khi chat, gõ <code>@</code> để chọn.</span></li>
+            </ol>
+            <p class="guide-note">OpenAI ghi tính năng này dành cho gói Business, Enterprise và Edu. Quản trị viên có thể cần cấp quyền trước.</p>
+            <div class="guide-copy">
+              <code id="way-chatgpt">{{origin}}/mcp</code>
+              <button class="btn btn-quiet" type="button" data-copy="way-chatgpt" aria-label="Chép địa chỉ cho ChatGPT">Chép</button>
+            </div>
+          </article>
+
+          <article class="guide-card">
+            <div class="guide-card-head">
+              <h3>Gemini</h3>
+              <span class="guide-tag">Web</span>
+            </div>
+            <ol class="steps">
+              <li><span class="step-n">1</span><span>Trên <strong>gemini.google.com</strong>, mở <strong>Settings</strong>, chọn <strong>Connected Apps</strong> (hoặc vào qua <strong>Personal Intelligence</strong>).</span></li>
+              <li><span class="step-n">2</span><span>Tại mục <strong>Custom apps</strong>, bấm <strong>Add a custom app</strong>, dán địa chỉ MCP server rồi làm theo hướng dẫn trên màn hình.</span></li>
+              <li><span class="step-n">3</span><span>Sau khi thêm, gọi bằng <code>@</code> kèm tên app trên cả bản web và ứng dụng di động.</span></li>
+            </ol>
+            <p class="guide-note">Google hiện chỉ mở cho tài khoản cá nhân từ 18 tuổi ở Mỹ, dùng tiếng Anh và bật lưu lịch sử. Tài khoản ở Việt Nam chưa thêm được.</p>
+            <div class="guide-copy">
+              <code id="way-gemini">{{origin}}/mcp</code>
+              <button class="btn btn-quiet" type="button" data-copy="way-gemini" aria-label="Chép địa chỉ cho Gemini">Chép</button>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div id="panel-dev" class="install-panel" role="tabpanel" aria-labelledby="tab-dev" hidden>
+        <ul class="cli-list">
+          <li class="cli-item">
+            <div><h3>Claude Code</h3><p>Chạy lệnh trong terminal để thêm qua Streamable HTTP.</p></div>
+            <div class="code-well">
+              <code id="way-code">claude mcp add --transport http chia-bill {{origin}}/mcp</code>
+              <button class="btn btn-copy-dark" type="button" data-copy="way-code" aria-label="Chép lệnh cho Claude Code">Chép</button>
+            </div>
+          </li>
+          <li class="cli-item">
+            <div><h3>Codex</h3><p>Chạy lệnh trong terminal.</p></div>
+            <div class="code-well">
+              <code id="way-codex">codex mcp add chia-bill --url {{origin}}/mcp</code>
+              <button class="btn btn-copy-dark" type="button" data-copy="way-codex" aria-label="Chép lệnh cho Codex">Chép</button>
+            </div>
+          </li>
+          <li class="cli-item">
+            <div><h3>Antigravity CLI</h3><p>Chạy lệnh trong terminal.</p></div>
+            <div class="code-well">
+              <code id="way-agy">agy mcp add chia-bill {{origin}}/mcp</code>
+              <button class="btn btn-copy-dark" type="button" data-copy="way-agy" aria-label="Chép lệnh cho Antigravity CLI">Chép</button>
+            </div>
+          </li>
+          <li class="cli-item">
+            <div><h3>Antigravity IDE</h3><p>Menu ba chấm ở khung agent, MCP Servers, Manage MCP Servers, View raw config. Thêm vào <code>mcpServers</code>.</p></div>
+            <div class="code-well">
+              <code id="way-agy-ide">"chia-bill": { "serverUrl": "{{origin}}/mcp" }</code>
+              <button class="btn btn-copy-dark" type="button" data-copy="way-agy-ide" aria-label="Chép cấu hình cho Antigravity IDE">Chép</button>
+            </div>
+          </li>
+          <li class="cli-item">
+            <div><h3>Client khác dùng stdio</h3><p>Chạy trực tiếp trên máy, cần Node.js 20 trở lên.</p></div>
+            <div class="code-well">
+              <code id="way-stdio">npx -y github:ndanhkhoi/chia-bill-mcp</code>
+              <button class="btn btn-copy-dark" type="button" data-copy="way-stdio" aria-label="Chép lệnh chạy trên máy">Chép</button>
+            </div>
+          </li>
+        </ul>
+      </div>
     </div>
   </section>
 </main>
-<div class="on-table">
-  <div class="wrap close">
-    <h2>Bill ở lại trong cuộc trò chuyện của bạn</h2>
-    <p>Máy chủ tính xong là thôi, không lưu bill, không cần tài khoản, không thu phí. Muốn gửi cho bạn bè, bảo agent xuất file PDF có sẵn mã QR của từng người.</p>
+
+<div class="closing">
+  <div class="wrap">
+    <div class="closing-grid">
+      <div>
+        <h2>Bill ở lại trong cuộc trò chuyện của bạn</h2>
+        <p>Máy chủ chỉ tính toán rồi trả kết quả, không lưu bill, không cần tài khoản và không thu phí. Muốn gửi cho bạn bè, bảo agent xuất file PDF có sẵn mã QR của từng người.</p>
+      </div>
+      <ul class="closing-points">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Không lưu dữ liệu</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Không cần đăng nhập</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Mã nguồn công khai</li>
+      </ul>
+    </div>
     <footer>
-      <a href="https://github.com/ndanhkhoi/chia-bill-mcp#readme">Hướng dẫn đầy đủ</a>
-      <a href="https://github.com/ndanhkhoi/chia-bill-mcp/issues">Báo lỗi</a>
+      <span>Chia Bill MCP</span>
+      <div class="footer-links">
+        <a href="https://github.com/ndanhkhoi/chia-bill-mcp#readme">Hướng dẫn đầy đủ</a>
+        <a href="https://github.com/ndanhkhoi/chia-bill-mcp">Mã nguồn</a>
+        <a href="https://github.com/ndanhkhoi/chia-bill-mcp/issues">Báo lỗi</a>
+      </div>
     </footer>
   </div>
 </div>
-<div id="status" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+
+<div id="status" role="status" class="sr-only"></div>
 <script>
   const status = document.getElementById('status');
+
+  // Sao chép địa chỉ và lệnh.
   for (const button of document.querySelectorAll('[data-copy]')) {
     const label = button.textContent;
     let timer;
@@ -240,13 +843,40 @@
       try {
         await navigator.clipboard.writeText(source.textContent);
       } catch {
-        // Trình duyệt chặn clipboard: bôi đen sẵn để người dùng tự chép.
         getSelection().selectAllChildren(source);
         message = 'Đã bôi đen';
       }
-      button.textContent = status.textContent = message;
+      button.textContent = message;
+      button.classList.add('copied');
+      status.textContent = message;
       clearTimeout(timer);
-      timer = setTimeout(() => { button.textContent = label; status.textContent = ''; }, 2000);
+      timer = setTimeout(() => {
+        button.textContent = label;
+        button.classList.remove('copied');
+        status.textContent = '';
+      }, 2000);
+    });
+  }
+
+  // Chuyển tab cài đặt.
+  const tabButtons = [...document.querySelectorAll('[data-tab]')];
+  const activateTab = (name, moveFocus = false) => {
+    for (const btn of tabButtons) {
+      const active = btn.dataset.tab === name;
+      btn.setAttribute('aria-selected', String(active));
+      btn.tabIndex = active ? 0 : -1;
+      document.getElementById('panel-' + btn.dataset.tab).hidden = !active;
+      if (active && moveFocus) btn.focus();
+    }
+  };
+  for (const btn of tabButtons) {
+    btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+    btn.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const idx = tabButtons.indexOf(btn);
+      const next = tabButtons[(idx + (event.key === 'ArrowRight' ? 1 : -1) + tabButtons.length) % tabButtons.length];
+      activateTab(next.dataset.tab, true);
     });
   }
 </script>
