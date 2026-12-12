@@ -1,12 +1,15 @@
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { BankDirectory } from '../src/domain/banks.js';
 import { REPORT_URI, createChiaBillServer } from '../src/server.js';
 
 let client: Client;
 
 beforeEach(async () => {
-  const server = await createChiaBillServer();
+  // Không gọi mạng trong test: API VietQR luôn lỗi, server dùng danh sách dự phòng.
+  const banks = new BankDirectory({ fetch: async () => { throw new Error('offline'); } });
+  const server = await createChiaBillServer({ banks });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   await server.connect(serverTransport);
   client = new Client({ name: 'test', version: '0.0.0' });
@@ -30,7 +33,7 @@ const bill = {
 describe('MCP server', () => {
   it('liệt kê đủ tool, settle_bill gắn MCP App', async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['export_bill', 'import_bill', 'list_banks', 'settle_bill']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['export_bill', 'generate_qr', 'import_bill', 'list_banks', 'settle_bill']);
     const settle = tools.find((t) => t.name === 'settle_bill')!;
     expect((settle._meta as { ui?: { resourceUri?: string } }).ui?.resourceUri).toBe(REPORT_URI);
   });
@@ -38,10 +41,10 @@ describe('MCP server', () => {
   it('settle_bill trả text và structuredContent', async () => {
     const result = await client.callTool({ name: 'settle_bill', arguments: { bill } });
     expect(result.isError).toBeFalsy();
-    const report = result.structuredContent as { total: string; transactions: unknown[]; people: Array<{ name: string; qrUrl?: string }> };
+    const report = result.structuredContent as { total: string; transactions: unknown[]; people: Array<{ name: string; qr?: { payload: string } }> };
     expect(report.total).toBe('1650000');
     expect(report.transactions.length).toBeGreaterThan(0);
-    expect(report.people.find((p) => p.name === 'Chi')?.qrUrl).toContain('img.vietqr.io');
+    expect(report.people.find((p) => p.name === 'Chi')?.qr?.payload).toMatch(/^000201.*6304[0-9A-F]{4}$/);
     const text = (result.content as Array<{ type: string; text: string }>)[0].text;
     expect(text).toContain('1.650.000₫');
     expect(text).toContain('Chuyển khoản tối ưu');
@@ -68,7 +71,29 @@ describe('MCP server', () => {
 
   it('list_banks lọc theo từ khoá', async () => {
     const result = await client.callTool({ name: 'list_banks', arguments: { query: 'techcom' } });
-    expect((result.structuredContent as { banks: Array<{ code: string }> }).banks).toEqual([{ code: 'TCB', name: 'Techcombank' }]);
+    const { banks, source } = result.structuredContent as { source: string; banks: Array<{ code: string; bin: string }> };
+    expect(source).toBe('snapshot');
+    expect(banks[0]).toMatchObject({ code: 'TCB', bin: '970407' });
+  });
+
+  it('generate_qr trả ảnh PNG và payload', async () => {
+    const result = await client.callTool({
+      name: 'generate_qr',
+      arguments: { bank: 'vietcombank', accountNumber: '0123456789', amount: '400k', content: 'Chi Đà Lạt tháng 12' },
+    });
+    expect(result.isError).toBeFalsy();
+    const [image, text] = result.content as Array<{ type: string; data?: string; mimeType?: string; text?: string }>;
+    expect(image).toMatchObject({ type: 'image', mimeType: 'image/png' });
+    expect(Buffer.from(image.data!, 'base64').subarray(1, 4).toString()).toBe('PNG');
+    expect((result.structuredContent as { payload: string }).payload).toBe(
+      '00020101021238540010A00000072701240006970436011001234567890208QRIBFTTA52045812530370454064000005802VN62230819Chi Da Lat thang 1263040FEF',
+    );
+    expect(text.text).toContain('400.000₫');
+
+    const fromPayload = await client.callTool({ name: 'generate_qr', arguments: { payload: (result.structuredContent as { payload: string }).payload } });
+    expect(fromPayload.isError).toBeFalsy();
+    const missing = await client.callTool({ name: 'generate_qr', arguments: { bank: 'VCB' } });
+    expect(missing.isError).toBe(true);
   });
 
   it('phục vụ giao diện MCP App', async () => {

@@ -1,7 +1,6 @@
-import { bankName } from './banks.js';
 import type { NormalizedBill } from './bill-input.js';
 import { formatCurrency } from './money.js';
-import { vietQrUrl } from './qr.js';
+import { buildVietQrPayload, sanitizeContent } from './vietqr.js';
 import { calculatePersonDetails, calculateSettlement } from './settlement.js';
 import type { Bill } from './types.js';
 
@@ -14,8 +13,11 @@ export interface PersonReport {
   /** Dương: cần nhận thêm. Âm: cần trả thêm. */
   balance: string;
   status: 'pay' | 'receive' | 'even';
-  /** Link ảnh QR VietQR để người này chuyển phần còn thiếu vào tài khoản của bill. */
-  qrUrl?: string;
+  /**
+   * QR chuyển khoản (chuẩn NAPAS/VietQR) để người này chuyển phần còn thiếu vào tài khoản của bill.
+   * `payload` là nội dung mã QR; dùng tool generate_qr hoặc thư viện QR bất kỳ để vẽ thành ảnh.
+   */
+  qr?: { payload: string; amount: string; content: string };
   paidExpenses: Array<{ name: string; amount: string }>;
   shares: Array<{ name: string; amount: string; share: string; payer: string; splitBetween: number }>;
 }
@@ -26,13 +28,18 @@ export interface SettlementReport {
   perPerson: string;
   peopleCount: number;
   expenseCount: number;
-  bank?: { code: string; name: string; accountNumber: string; accountName?: string };
+  bank?: { code: string; bin: string; shortName: string; name: string; accountNumber: string; accountName?: string };
   people: PersonReport[];
   transactions: Array<{ from: string; to: string; amount: string }>;
   warnings: string[];
 }
 
-export function buildReport({ bill, warnings: inputWarnings }: NormalizedBill): SettlementReport {
+/** Nội dung chuyển khoản: tên người + tên bill, bỏ dấu, tối đa 25 ký tự. */
+export function transferContent(personName: string, billName: string): string {
+  return sanitizeContent(`${personName} ${billName}`);
+}
+
+export function buildReport({ bill, bank, warnings: inputWarnings }: NormalizedBill): SettlementReport {
   const warnings = [...inputWarnings];
   const result = calculateSettlement(bill);
 
@@ -47,14 +54,19 @@ export function buildReport({ bill, warnings: inputWarnings }: NormalizedBill): 
       const details = calculatePersonDetails(person.id, bill);
       const balance = byId.get(person.id)?.amountOwed ?? '0';
       const status: PersonReport['status'] = balance.startsWith('-') ? 'pay' : balance === '0' ? 'even' : 'receive';
-      const qrUrl = status === 'pay' ? vietQrUrl(bill, balance.slice(1), person.name) : undefined;
+      let qr: PersonReport['qr'];
+      if (status === 'pay' && bank && bill.accountNumber) {
+        const amount = balance.slice(1);
+        const content = transferContent(person.name, bill.name);
+        qr = { payload: buildVietQrPayload({ bankBin: bank.bin, accountNumber: bill.accountNumber, amount, content }), amount, content };
+      }
       return {
         name: person.name,
         paid: details.totalPaid,
         share: details.totalShare,
         balance,
         status,
-        ...(qrUrl ? { qrUrl } : {}),
+        ...(qr ? { qr } : {}),
         paidExpenses: details.paidExpenses.map((e) => ({ name: e.name, amount: e.amount })),
         shares: details.participatedExpenses.map((e) => ({
           name: e.name,
@@ -74,11 +86,13 @@ export function buildReport({ bill, warnings: inputWarnings }: NormalizedBill): 
     perPerson: result.perPerson,
     peopleCount: bill.people.length,
     expenseCount: bill.expenses.length,
-    ...(bill.bankCode && bill.accountNumber
+    ...(bank && bill.accountNumber
       ? {
           bank: {
-            code: bill.bankCode,
-            name: bankName(bill.bankCode) ?? bill.bankCode,
+            code: bank.code,
+            bin: bank.bin,
+            shortName: bank.shortName,
+            name: bank.name,
             accountNumber: bill.accountNumber,
             ...(bill.accountName ? { accountName: bill.accountName } : {}),
           },
@@ -114,12 +128,13 @@ export function formatReport(report: SettlementReport): string {
   if (report.bank) {
     lines.push('');
     lines.push(`## Tài khoản nhận tiền`);
-    lines.push(`${report.bank.name} - ${report.bank.accountNumber}${report.bank.accountName ? ` - ${report.bank.accountName}` : ''}`);
-    const payers = report.people.filter((p) => p.qrUrl);
+    lines.push(`${report.bank.shortName} - ${report.bank.accountNumber}${report.bank.accountName ? ` - ${report.bank.accountName}` : ''}`);
+    const payers = report.people.filter((p) => p.qr);
     if (payers.length > 0) {
       lines.push('');
-      lines.push('## QR chuyển khoản');
-      for (const p of payers) lines.push(`- ${p.name} (${formatCurrency(p.balance.slice(1))}): ${p.qrUrl}`);
+      lines.push('## Mã QR chuyển khoản');
+      lines.push('Nội dung mã QR (chuẩn VietQR). Gọi generate_qr với payload để lấy ảnh.');
+      for (const p of payers) lines.push(`- ${p.name} (${formatCurrency(p.qr!.amount)}, nội dung "${p.qr!.content}"): ${p.qr!.payload}`);
     }
   }
 

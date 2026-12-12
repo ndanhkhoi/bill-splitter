@@ -25,7 +25,7 @@ Server Chia Bill **không lưu gì**. Bạn tự giữ bill trong cuộc trò ch
 - `expenses[].payer`: đúng một tên trong `people`.
 - `expenses[].participants`: bỏ trống nghĩa là chia đều cho **tất cả** mọi người. Chỉ ghi khi khoản đó chỉ một số người dùng.
 - `amount`: ghi nguyên như người dùng nói ("450k", "1tr2", "1.200.000", "2 triệu"). Server tự đọc và làm tròn tới đồng.
-- `bank` (tùy chọn): tài khoản nhận tiền của người đứng ra thu. Có `bank` thì mỗi người cần trả sẽ có một QR VietQR với đúng số tiền. Không chắc mã ngân hàng thì gọi `list_banks`.
+- `bank` (tùy chọn): tài khoản nhận tiền của người đứng ra thu. Có `bank` thì mỗi người cần trả sẽ có một mã QR chuẩn VietQR với đúng số tiền và nội dung chuyển khoản. `bank` nhận mã (VCB), tên (Vietcombank) hoặc BIN. Không chắc thì gọi `list_banks`.
 
 ## Quy trình
 
@@ -33,7 +33,8 @@ Server Chia Bill **không lưu gì**. Bạn tự giữ bill trong cuộc trò ch
 2. Ghi từng khoản chi: tên, số tiền, ai trả, những ai cùng chia. Hỏi lại nếu thiếu số tiền hoặc người trả. Đừng đoán.
 3. Hỏi người dùng có muốn thêm tài khoản ngân hàng để tạo QR không. Không bắt buộc.
 4. Gọi `settle_bill` với toàn bộ bill. Mỗi lần người dùng thêm, sửa, xoá khoản chi hoặc người, sửa bill trong cuộc trò chuyện rồi gọi lại `settle_bill` với bill mới.
-5. Trình bày kết quả: ai cần trả, ai nhận lại, danh sách chuyển khoản tối ưu, link QR (nếu có). Client hiển thị được MCP App sẽ thấy bảng quyết toán kèm QR ngay trong khung chat.
+5. Trình bày kết quả: ai cần trả, ai nhận lại, danh sách chuyển khoản tối ưu. Client hiển thị được MCP App sẽ thấy bảng quyết toán kèm ảnh QR ngay trong khung chat.
+6. Nếu client không hiện được bảng, và người dùng cần ảnh QR, gọi `generate_qr` với `qr.payload` của từng người cần trả.
 
 ## Khi tool báo lỗi
 
@@ -48,6 +49,10 @@ Bỏ tên khỏi `people` và khỏi mọi `participants`. Nếu người đó l
 - `export_bill` nén bill thành một mã ngắn. Gửi mã cho bạn bè, họ đưa cho agent của họ gọi `import_bill` để xem lại.
 - `import_bill` cũng đọc được link chia sẻ của bản web Chia Bill cũ (`...?data=...`).
 - Muốn giữ bill lâu dài, nhắc người dùng lưu mã từ `export_bill`, vì server không lưu.
+
+## QR chuyển khoản lẻ
+
+`generate_qr` cũng dùng độc lập được: truyền `bank`, `accountNumber`, và tùy chọn `amount`, `content` để tạo ảnh QR chuyển khoản bất kỳ. Nội dung tự bỏ dấu và cắt còn 25 ký tự theo chuẩn NAPAS.
 
 ## Cách trình bày
 

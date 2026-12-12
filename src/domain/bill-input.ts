@@ -1,5 +1,5 @@
 import Big from 'big.js';
-import { bankName, resolveBankCode } from './banks.js';
+import { offlineBanks, resolveBank, type Bank } from './banks.js';
 import { AmountError, parseAmount } from './money.js';
 import type { Bill } from './types.js';
 
@@ -51,11 +51,13 @@ export function nameKey(name: string): string {
 
 export interface NormalizedBill {
   bill: Bill;
+  /** Ngân hàng nhận tiền đã tra được (có BIN để tạo QR). */
+  bank?: Bank;
   warnings: string[];
 }
 
 /** Chuyển BillInput thành Bill nội bộ (có id), kiểm tra lỗi và gom tất cả lỗi một lần. */
-export function normalizeBill(input: BillInput): NormalizedBill {
+export function normalizeBill(input: BillInput, banks: readonly Bank[] = offlineBanks()): NormalizedBill {
   const problems: string[] = [];
   const warnings: string[] = [];
 
@@ -120,15 +122,16 @@ export function normalizeBill(input: BillInput): NormalizedBill {
     }
   });
 
-  let bank: Pick<Bill, 'bankCode' | 'accountNumber' | 'accountName'> = {};
+  let bankFields: Pick<Bill, 'bankCode' | 'accountNumber' | 'accountName'> = {};
+  let bank: Bank | undefined;
   if (input.bank) {
-    const code = resolveBankCode(input.bank.bank ?? '');
-    const accountNumber = (input.bank.accountNumber ?? '').replace(/\s+/g, '');
-    if (!code) problems.push(`Không nhận ra ngân hàng "${input.bank.bank}". Dùng tool list_banks để tra mã.`);
-    if (!/^[0-9A-Za-z]{4,30}$/.test(accountNumber)) problems.push(`Số tài khoản "${input.bank.accountNumber}" không hợp lệ.`);
-    if (code && problems.length === 0) {
-      bank = {
-        bankCode: code,
+    bank = resolveBank(banks, input.bank.bank ?? '');
+    const accountNumber = (input.bank.accountNumber ?? '').replace(/[\s.-]+/g, '');
+    if (!bank) problems.push(`Không nhận ra ngân hàng "${input.bank.bank}". Dùng tool list_banks để tra mã.`);
+    if (!/^[0-9A-Za-z]{4,19}$/.test(accountNumber)) problems.push(`Số tài khoản "${input.bank.accountNumber}" không hợp lệ.`);
+    if (bank) {
+      bankFields = {
+        bankCode: bank.code,
         accountNumber,
         accountName: input.bank.accountName?.trim() || undefined,
       };
@@ -144,8 +147,9 @@ export function normalizeBill(input: BillInput): NormalizedBill {
       date: new Date().toISOString(),
       people,
       expenses,
-      ...bank,
+      ...bankFields,
     },
+    ...(bank ? { bank } : {}),
     warnings,
   };
 }
@@ -176,4 +180,3 @@ export function toBillInput(bill: Bill): BillInput {
   return input;
 }
 
-export { bankName };
