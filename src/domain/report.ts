@@ -63,7 +63,8 @@ export function buildReport({ bill, bank, warnings: inputWarnings }: NormalizedB
       return {
         name: person.name,
         paid: details.totalPaid,
-        share: details.totalShare,
+        // Suy từ số dư đã làm tròn để đã trả - phải chịu luôn đúng bằng số dư.
+        share: (BigInt(details.totalPaid) - BigInt(balance)).toString(),
         balance,
         status,
         ...(qr ? { qr } : {}),
