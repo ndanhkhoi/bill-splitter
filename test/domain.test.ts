@@ -22,11 +22,15 @@ describe('parseAmount', () => {
     ['2 triệu', '2000000'],
     ['45 nghìn', '45000'],
     ['99999.6', '100000'],
+    ['1.200k', '1200000'],
+    ['1,250k', '1250000'],
+    ['1.5k', '1500'],
+    ['2 triệu'.normalize('NFD'), '2000000'],
   ])('%s -> %s', (input, expected) => {
     expect(parseAmount(input as string | number)).toBe(expected);
   });
 
-  it.each(['', 'abc', '0', '-5000', '10xyz', '1.5tr2'])('từ chối %s', (input) => {
+  it.each(['', 'abc', '0', '-5000', '10xyz', '1.5tr2', 0, 0.3, 1e20, '9'.repeat(20)])('từ chối %s', (input) => {
     expect(() => parseAmount(input)).toThrow();
   });
 });
@@ -181,5 +185,27 @@ describe('share', () => {
   it('mã hỏng trả về null', () => {
     expect(decodeBill('khong-phai-ma')).toBeNull();
     expect(decodeBill('https://example.com/?x=1')).toBeNull();
+  });
+
+  it.each([
+    { people: [null] },
+    { people: [{ id: 'a' }] },
+    { expenses: [{ id: 'e', name: 'E', payerId: 'a', participantIds: ['a'] }] },
+    { expenses: [{ id: 'e', name: 'E', amount: 'abc', payerId: 'a', participantIds: ['a'] }] },
+    { expenses: [{ id: 'e', name: 'E', amount: '100', payerId: 'a' }] },
+  ])('mã giải nén được nhưng sai cấu trúc trả về null: %j', (broken) => {
+    const bill = { id: 'x', name: 'X', date: '', people: [{ id: 'a', name: 'A' }], expenses: [], ...broken };
+    expect(decodeBill(encodeBill(bill as unknown as Bill))).toBeNull();
+  });
+
+  it('khoản không có ai chia không bị biến thành chia đều cho tất cả', () => {
+    const input = toBillInput({
+      id: 'x',
+      name: 'X',
+      date: '',
+      people: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }],
+      expenses: [{ id: 'e', name: 'E', amount: '100000', payerId: 'a', participantIds: [] }],
+    });
+    expect(buildReport(normalizeBill(input)).transactions).toEqual([]);
   });
 });

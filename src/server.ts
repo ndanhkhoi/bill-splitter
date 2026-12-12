@@ -66,9 +66,10 @@ const bankDirectory = new BankDirectory();
 const SKILL_PROMPT = SKILL_FILES['chia-bill/SKILL.md'] ?? '';
 
 // Skill không đổi lúc chạy: tính manifest (digest, kích thước) một lần rồi dùng lại cho mọi request.
-let skillCatalog: Promise<SkillCatalog> | undefined;
-function loadSkillCatalog(): Promise<SkillCatalog> {
-  skillCatalog ??= SkillCatalog.load(memorySkillFiles(SKILL_FILES), { strict: true });
+// Giữ kết quả chứ không giữ promise, để request bị huỷ giữa chừng trên Workers không làm treo request sau.
+let skillCatalog: SkillCatalog | undefined;
+async function loadSkillCatalog(): Promise<SkillCatalog> {
+  skillCatalog ??= await SkillCatalog.load(memorySkillFiles(SKILL_FILES), { strict: true });
   return skillCatalog;
 }
 
@@ -248,8 +249,12 @@ export async function createChiaBillServer(options: ChiaBillServerOptions = {}):
       const decoded = decodeBill(code);
       if (!decoded) return errorResult(new Error('Mã chia sẻ không hợp lệ hoặc đã bị cắt mất một phần.'));
       const bill = toBillInput(decoded);
+      const skipped = decoded.expenses.filter((e) => e.participantIds.length === 0).map((e) => `"${e.name}"`);
+      const note = skipped.length
+        ? [{ type: 'text' as const, text: `Đã bỏ khoản không có ai chia: ${skipped.join(', ')}. Hỏi người dùng nếu cần thêm lại.` }]
+        : [];
       return {
-        content: [{ type: 'text' as const, text: JSON.stringify(bill, null, 2) }],
+        content: [{ type: 'text' as const, text: JSON.stringify(bill, null, 2) }, ...note],
         structuredContent: { bill: bill as unknown as Record<string, unknown> },
       };
     },

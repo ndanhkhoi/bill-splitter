@@ -2,6 +2,7 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BankDirectory } from '../src/domain/banks.js';
+import { encodeBill } from '../src/domain/share.js';
 import { REPORT_URI, createChiaBillServer } from '../src/server.js';
 
 let client: Client;
@@ -67,6 +68,19 @@ describe('MCP server', () => {
     expect(back.people).toEqual(bill.people);
     const bad = await client.callTool({ name: 'import_bill', arguments: { code: 'abc' } });
     expect(bad.isError).toBe(true);
+  });
+
+  it('import_bill báo rõ khoản bị bỏ vì không có ai chia', async () => {
+    const code = encodeBill({
+      id: 'x',
+      name: 'Cũ',
+      date: '',
+      people: [{ id: 'a', name: 'An' }, { id: 'b', name: 'Bình' }],
+      expenses: [{ id: 'e', name: 'Nước', amount: '50000', payerId: 'a', participantIds: [] }],
+    });
+    const result = await client.callTool({ name: 'import_bill', arguments: { code } });
+    expect((result.structuredContent as { bill: { expenses: unknown[] } }).bill.expenses).toEqual([]);
+    expect(JSON.stringify(result.content)).toContain('Nước');
   });
 
   it('list_banks lọc theo từ khoá', async () => {
