@@ -42,7 +42,7 @@ npm run deploy      # wrangler deploy
   - `png.ts`: vẽ PNG thuần (CompressionStream), dùng chung cho server và UI.
   - `pdf.ts`: bộ ghi PDF tối giản với font Be Vietnam Pro nhúng sẵn. `bill-pdf.ts`: trình bày bill khổ A4.
 - `src/server.ts`: `createChiaBillServer()` khai báo tool `settle_bill` (MCP App, `ui://chia-bill/report.html`), `generate_qr`, `list_banks`, `export_pdf`, `export_bill`, `import_bill`, prompt `chia-bill`, skill qua `SkillCatalog`.
-- `src/ui/`: giao diện MCP App, dùng `App` từ `@modelcontextprotocol/ext-apps`, hỗ trợ theme sáng/tối của host. QR vẽ ngay trong trình duyệt từ payload (SVG), không tải gì từ bên ngoài; bấm vào QR để tải PNG qua `downloadFile`.
+- `src/ui/`: giao diện MCP App, dùng `App` từ `@modelcontextprotocol/ext-apps`, theo theme sáng/tối của host. `report-app.ts` vẽ ba tab và cho sửa bill tại chỗ, `bill-edit.ts` là các thao tác sửa (hàm thuần, có test). Bảng tính lại bằng chính lõi `src/domain/`, rồi báo bill mới cho agent qua `updateModelContext` (không có thì dùng `sendMessage`). Bill gốc nhận từ `_meta.bill` của `settle_bill`. Không dùng sự kiện `submit` vì sandbox của host có thể chặn. PDF tạo bằng cách gọi tool `export_pdf`.
 - `src/landing.ts` + `src/ui/landing.html`: trang chủ của bản Worker. Số liệu trên tờ bill mẫu do lõi tính ra, không gõ tay. Client không xin `text/html` thì nhận bản text.
 - Deploy: push lên `main` là Cloudflare Workers Builds chạy `npm test` rồi `npx wrangler deploy` lên https://chiabill.khoinda.vn.
 

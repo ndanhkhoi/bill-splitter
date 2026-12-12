@@ -1,7 +1,7 @@
 {
   "name": "chia-bill-mcp",
   "version": "1.0.0",
-  "description": "MCP server chia tiền bill nhóm cho AI Agent: quản lý bill, khoản chi, tính quyết toán tối ưu và tạo QR VietQR.",
+  "description": "MCP server chia tiền bill nhóm cho AI Agent: quản lý bill, khoản chi, tính quyết toán tối ưu và tạo mã QR chuyển khoản.",
   "type": "module",
   "bin": {
     "chia-bill-mcp": "dist/index.js"

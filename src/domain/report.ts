@@ -14,7 +14,7 @@ export interface PersonReport {
   balance: string;
   status: 'pay' | 'receive' | 'even';
   /**
-   * QR chuyển khoản (chuẩn NAPAS/VietQR) để người này chuyển phần còn thiếu vào tài khoản của bill.
+   * QR chuyển khoản (chuẩn NAPAS) để người này chuyển phần còn thiếu vào tài khoản của bill.
    * `payload` là nội dung mã QR; dùng tool generate_qr hoặc thư viện QR bất kỳ để vẽ thành ảnh.
    */
   qr?: { payload: string; amount: string; content: string };
@@ -133,7 +133,7 @@ export function formatReport(report: SettlementReport): string {
     if (payers.length > 0) {
       lines.push('');
       lines.push('## Mã QR chuyển khoản');
-      lines.push('Nội dung mã QR (chuẩn VietQR). Gọi generate_qr với payload để lấy ảnh.');
+      lines.push('Nội dung mã QR. Gọi generate_qr với payload để lấy ảnh.');
       for (const p of payers) lines.push(`- ${p.name} (${formatCurrency(p.qr!.amount)}, nội dung "${p.qr!.content}"): ${p.qr!.payload}`);
     }
   }

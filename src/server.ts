@@ -51,7 +51,7 @@ const billSchema = z
         accountName: z.string().max(100).optional().describe('Tên chủ tài khoản (tùy chọn).'),
       })
       .optional()
-      .describe('Tài khoản của người đứng ra thu tiền. Có thì mỗi người cần trả sẽ có QR VietQR.'),
+      .describe('Tài khoản của người đứng ra thu tiền. Có thì mỗi người cần trả sẽ có mã QR riêng.'),
   })
   .describe('Toàn bộ bill. Server không lưu nên mỗi lần gọi phải gửi đủ.');
 
@@ -111,8 +111,9 @@ export async function createChiaBillServer(options: ChiaBillServerOptions = {}):
       title: 'Tính chia bill',
       description:
         'Tính ai trả bao nhiêu, ai nhận lại bao nhiêu và danh sách chuyển khoản ít lần nhất. ' +
-        'Trả về chi tiết từng người và mã QR chuyển khoản chuẩn VietQR cho người cần trả (nếu bill có tài khoản ngân hàng). ' +
-        'Gửi toàn bộ bill mỗi lần gọi; gọi lại sau mỗi lần sửa bill.',
+        'Trả về chi tiết từng người và mã QR chuyển khoản cho người cần trả (nếu bill có tài khoản ngân hàng). ' +
+        'Gửi toàn bộ bill mỗi lần gọi; gọi lại sau mỗi lần sửa bill. ' +
+        'Client hỗ trợ MCP Apps sẽ hiện bảng để người dùng tự sửa bill; muốn để người dùng tự nhập thì gọi với expenses rỗng.',
       inputSchema: z.object({ bill: billSchema }),
       annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
       _meta: { ui: { resourceUri: REPORT_URI } },
@@ -120,10 +121,13 @@ export async function createChiaBillServer(options: ChiaBillServerOptions = {}):
     async ({ bill }: { bill: BillInput }) => {
       try {
         const { banks } = await directory.getBanks();
-        const report = buildReport(normalizeBill(bill, banks));
+        const normalized = normalizeBill(bill, banks);
+        const report = buildReport(normalized);
         return {
           content: [{ type: 'text' as const, text: formatReport(report) }],
           structuredContent: report as unknown as Record<string, unknown>,
+          // Bill gốc cho bảng trong khung chat để người dùng sửa tại chỗ. _meta không đưa vào ngữ cảnh của model.
+          _meta: { bill: toBillInput(normalized.bill) },
         };
       } catch (error) {
         return errorResult(error);
@@ -159,7 +163,7 @@ export async function createChiaBillServer(options: ChiaBillServerOptions = {}):
     {
       title: 'Tạo ảnh QR chuyển khoản',
       description:
-        'Tạo mã QR chuyển khoản ngân hàng chuẩn NAPAS/VietQR, trả về ảnh PNG và nội dung mã. ' +
+        'Tạo mã QR chuyển khoản ngân hàng chuẩn NAPAS, trả về ảnh PNG và nội dung mã. ' +
         'Truyền payload (lấy từ settle_bill) để vẽ lại ảnh, hoặc truyền bank + accountNumber (+ amount, content) để tạo mã mới.',
       inputSchema: z.object({
         payload: z.string().max(512).optional().describe('Nội dung mã QR có sẵn, ví dụ từ trường qr.payload của settle_bill.'),

@@ -25,7 +25,7 @@ Server Chia Bill **không lưu gì**. Bạn tự giữ bill trong cuộc trò ch
 - `expenses[].payer`: đúng một tên trong `people`.
 - `expenses[].participants`: bỏ trống nghĩa là chia đều cho **tất cả** mọi người. Chỉ ghi khi khoản đó chỉ một số người dùng.
 - `amount`: ghi nguyên như người dùng nói ("450k", "1tr2", "1.200.000", "2 triệu"). Server tự đọc và làm tròn tới đồng.
-- `bank` (tùy chọn): tài khoản nhận tiền của người đứng ra thu. Có `bank` thì mỗi người cần trả sẽ có một mã QR chuẩn VietQR với đúng số tiền và nội dung chuyển khoản. `bank` nhận mã (VCB), tên (Vietcombank) hoặc BIN. Không chắc thì gọi `list_banks`.
+- `bank` (tùy chọn): tài khoản nhận tiền của người đứng ra thu. Có `bank` thì mỗi người cần trả sẽ có một mã QR chuyển khoản với đúng số tiền và nội dung chuyển khoản. `bank` nhận mã (VCB), tên (Vietcombank) hoặc BIN. Không chắc thì gọi `list_banks`.
 
 ## Quy trình
 
@@ -35,6 +35,13 @@ Server Chia Bill **không lưu gì**. Bạn tự giữ bill trong cuộc trò ch
 4. Gọi `settle_bill` với toàn bộ bill. Mỗi lần người dùng thêm, sửa, xoá khoản chi hoặc người, sửa bill trong cuộc trò chuyện rồi gọi lại `settle_bill` với bill mới.
 5. Trình bày kết quả: ai cần trả, ai nhận lại, danh sách chuyển khoản tối ưu. Client hiển thị được MCP App sẽ thấy bảng quyết toán kèm ảnh QR ngay trong khung chat.
 6. Nếu client không hiện được bảng, và người dùng cần ảnh QR, gọi `generate_qr` với `qr.payload` của từng người cần trả.
+
+## Người dùng tự sửa trên bảng
+
+Client hỗ trợ MCP Apps hiện bảng cho phép người dùng tự thêm, sửa, xoá khoản chi và người, đổi tài khoản. Sau mỗi lần sửa, bảng gửi bill mới vào ngữ cảnh.
+
+- Luôn dùng bill mới nhất từ bảng, thay cho bill bạn đang giữ. Không cần gọi lại `settle_bill` chỉ để xác nhận.
+- Người dùng muốn tự nhập: gọi `settle_bill` với tên bill, danh sách người đã biết và `expenses: []` để mở bảng trống.
 
 ## Khi tool báo lỗi
 
