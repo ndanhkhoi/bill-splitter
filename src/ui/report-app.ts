@@ -5,8 +5,8 @@ import { logoSvg } from '../domain/logo.js';
 import { formatCurrency as money, parseAmount } from '../domain/money.js';
 import { qrPng, toBase64 } from '../domain/png.js';
 import { qrSvg } from '../domain/qr-art.js';
-import { buildReport, formatReport, type PersonReport, type SettlementReport } from '../domain/report.js';
-import { addPerson, removeExpense, removePerson, renamePerson, saveExpense } from './bill-edit.js';
+import { buildReport, describeSharers, formatReport, type PersonReport, type SettlementReport } from '../domain/report.js';
+import { addPerson, describeChanges, removeExpense, removePerson, renamePerson, saveExpense } from './bill-edit.js';
 
 const TABS = { result: 'Kết quả', expenses: 'Khoản chi', qr: 'Mã QR' } as const;
 type Tab = keyof typeof TABS;
@@ -26,7 +26,14 @@ let formError = '';
 let notice = '';
 let undo: BillInput | undefined;
 let qrName = '';
-let sync: 'idle' | 'sending' | 'done' | 'manual' | 'failed' = 'idle';
+/** Người được chọn sẵn khi mở form đổi sang tài khoản của họ. */
+let bankOwner: string | undefined;
+let sync: 'idle' | 'sending' | 'done' | 'manual' | 'failed' | 'asked' = 'idle';
+let asking = false;
+/** Bill agent đã xem lần gần nhất, để biết người dùng sửa những gì từ đó. */
+let reviewed: BillInput | undefined;
+/** Các danh sách dài người dùng đã bấm xem hết. */
+const expanded = new Set<string>();
 
 function esc(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -55,6 +62,25 @@ const ICON = {
 };
 
 // ---------- Giao diện ----------
+
+/** Danh sách dài chỉ hiện vài mục đầu, kèm nút xem hết. */
+function limited(key: string, items: string[], limit: number, wrap = (button: string) => `<li class="more">${button}</li>`): string {
+  if (items.length <= limit + 2 || expanded.has(key)) return items.join('');
+  return items.slice(0, limit).join('') + wrap(`<button class="more-button" data-action="expand" data-key="${key}">Xem tất cả ${items.length}</button>`);
+}
+
+/** Chủ tài khoản thu hộ phải chuyển tiếp cho ai, và lời nhắc khi nên đổi tài khoản. */
+function payoutNote(): string {
+  const owner = report.bank?.owner;
+  if (!owner || !report.payouts) return '';
+  const only = report.people.filter((p) => p.status === 'receive').length === 1 ? report.payouts[0].to : undefined;
+  return `<div class="payout">
+    <p>Thu qua mã QR thì tiền vào tài khoản của <b>${esc(owner)}</b>. Nhận đủ, ${esc(owner)} chuyển tiếp cho:</p>
+    <ul class="lines">${report.payouts.map((p) => `<li><span>${esc(p.to)}</span><span class="line-val">${money(p.amount)}</span></li>`).join('')}</ul>
+    ${only && bill ? `<p class="hint">Chỉ ${esc(only)} được nhận lại tiền, dùng tài khoản của ${esc(only)} thì mọi người chuyển thẳng.</p>
+    <button class="secondary" data-action="use-account" data-name="${esc(only)}">${ICON.bank}<span>Dùng tài khoản của ${esc(only)}</span></button>` : ''}
+  </div>`;
+}
 
 const HUES = [250, 25, 150, 305, 70, 200, 345, 110];
 
@@ -112,13 +138,13 @@ function noticeBar(): string {
     idle: '',
     sending: 'Đang báo cho agent...',
     done: 'Agent đã nhận bill mới.',
-    manual: can().message ? 'Chưa đồng bộ với agent.' : 'Agent chưa biết thay đổi này. Nhắn lại cho agent khi cần.',
+    manual: can().message ? 'Agent chưa biết thay đổi này.' : 'Agent chưa biết thay đổi này. Nhắn lại cho agent khi cần.',
     failed: 'Chưa báo được cho agent.',
+    asked: 'Đã gửi cho agent xem lại.',
   }[sync];
-  const syncBtn =
-    (sync === 'manual' && can().message) || sync === 'failed'
-      ? `<button class="secondary" data-action="tell-agent">${sync === 'failed' ? 'Thử lại' : 'Báo cho agent'}</button>`
-      : '';
+  const changed = !!bill && !!reviewed && describeChanges(reviewed, bill).length > 0;
+  const askBtn = can().message && changed && !asking ? '<button class="primary" data-action="ask-agent">Sửa xong, hỏi agent</button>' : '';
+  const syncBtn = askBtn || (sync === 'failed' ? '<button class="secondary" data-action="retry-sync">Thử lại</button>' : '');
   const undoBtn = undo ? `<button class="secondary" data-action="undo">${ICON.undo}<span>Hoàn tác</span></button>` : '';
   return `<div class="notice" role="status">
     <span class="notice-text"><span class="sync-dot ${sync}" aria-hidden="true"></span><span>${esc(notice)}</span>${sub ? `<span class="notice-sub">${esc(sub)}</span>` : ''}</span>
@@ -129,10 +155,12 @@ function noticeBar(): string {
 function resultPanel(): string {
   // Mã QR luôn chuyển toàn bộ số dư vào tài khoản của bill. Chỉ gắn nó vào dòng chuyển khoản khi cả nhóm
   // cùng chuyển cho một người, nếu không mã sẽ khác người nhận hoặc số tiền ghi trên dòng đó.
-  const oneReceiver = new Set(report.transactions.map((t) => t.to)).size === 1;
+  const receivers = new Set(report.transactions.map((t) => t.to));
+  const owner = report.bank?.owner;
+  const oneReceiver = receivers.size === 1 && (!owner || receivers.has(owner));
   const payers = new Set(report.people.filter((p) => p.qr).map((p) => p.name));
   const transfers = report.transactions.length
-    ? `<ul class="transfers">${report.transactions
+    ? `<ul class="transfers">${limited('transfers', report.transactions
         .map((t) => {
           const hasQr = oneReceiver && payers.has(t.from);
           return `<li>
@@ -146,8 +174,7 @@ function resultPanel(): string {
               ${hasQr ? `<button class="qr-jump" data-action="show-qr" data-name="${esc(t.from)}" aria-label="Mở mã QR của ${esc(t.from)}">${ICON.qr}<span>QR</span></button>` : ''}
             </span>
           </li>`;
-        })
-        .join('')}</ul>`
+        }), 8)}</ul>`
     : `<div class="empty">
         <span class="empty-icon">${ICON.check}</span>
         <p>${report.expenseCount ? 'Mọi người đã cân bằng, không ai cần chuyển thêm.' : 'Chưa có khoản chi nào trong bill này.'}</p>
@@ -156,10 +183,10 @@ function resultPanel(): string {
 
   const value = (p: PersonReport) => Math.abs(Number(p.balance));
   const max = Math.max(1, ...report.people.map(value));
-  const people = report.people
+  const people = limited('balances', report.people
     .map((p) => {
       const label = p.status === 'pay' ? `Trả thêm ${money(p.balance.slice(1))}` : p.status === 'receive' ? `Nhận lại ${money(p.balance)}` : 'Đã cân bằng';
-      const items = [
+      const items = !bill ? '' : [
         ...p.paidExpenses.map((e) => `<li><span>Đã trả ${esc(e.name)}</span><span class="line-val in">+${money(e.amount)}</span></li>`),
         ...p.shares.map((s) => `<li><span>Phần ${esc(s.name)} (chia ${s.splitBetween})</span><span class="line-val out">−${money(s.share)}</span></li>`),
       ].join('');
@@ -173,15 +200,14 @@ function resultPanel(): string {
         <span class="person-meta"><span class="status-pill ${p.status}">${label}</span>${ICON.chevron}</span>
       </summary>
       <div class="person-detail">
-        <ul class="lines">${items || '<li><span>Chưa tham gia khoản nào.</span></li>'}</ul>
+        <ul class="lines">${items || `<li><span>${bill ? 'Chưa tham gia khoản nào.' : 'Nhắn agent để xem chi tiết từng khoản.'}</span></li>`}</ul>
         ${p.qr ? `<button class="secondary" data-action="show-qr" data-name="${esc(p.name)}">${ICON.qr}<span>Mở mã QR của ${esc(p.name)}</span></button>` : ''}
       </div></details></li>`;
-    })
-    .join('');
+    }), 8);
 
-  const warnings = report.expenseCount ? report.warnings.map((w) => `<p class="hint">${esc(w)}</p>`).join('') : '';
+  const warnings = report.expenseCount ? report.warnings.filter(() => !report.payouts).map((w) => `<p class="hint">${esc(w)}</p>`).join('') : '';
   return `<section><h2>Ai chuyển cho ai</h2>${transfers}</section>
-    ${people && report.expenseCount ? `<section><h2>Số dư từng người</h2><ul class="card-list people">${people}</ul></section>` : ''}${warnings}`;
+    ${people && report.expenseCount ? `<section><h2>Số dư từng người</h2><ul class="card-list people">${people}</ul></section>` : ''}${payoutNote()}${warnings}`;
 }
 
 function expenseForm(b: BillInput, index: number): string {
@@ -192,7 +218,7 @@ function expenseForm(b: BillInput, index: number): string {
       <label>Số tiền<input name="amount" value="${e ? esc(money(e.amount).slice(0, -1)) : ''}" maxlength="40" required placeholder="450k, 1tr2" autocomplete="off" aria-describedby="preview"><output id="preview"></output></label>
       <label>Người trả<select name="payer">${b.people.map((p) => `<option${p === e?.payer ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
     </div>
-    <fieldset><legend>Chia cho</legend>${b.people
+    <fieldset><legend>Chia cho</legend>${b.people.length > 5 ? '<div class="bulk"><button type="button" data-action="check-all">Chọn tất cả</button><button type="button" data-action="check-none">Bỏ chọn hết</button></div>' : ''}${b.people
       .map((p) => `<label class="check"><input type="checkbox" name="sharer" value="${esc(p)}"${!e?.participants || e.participants.includes(p) ? ' checked' : ''}><span>${esc(p)}</span></label>`)
       .join('')}</fieldset>
     ${errorLine()}${formActions(index >= 0 ? '<button type="button" class="danger" data-action="remove-expense">Xoá khoản này</button>' : '')}
@@ -205,9 +231,8 @@ function expensesPanel(): string {
   }
   const b = bill;
   const person = editing?.kind === 'person' ? editing.index : undefined;
-  const people = `<div class="chips">${b.people
-    .map((p, i) => `<button class="chip" data-action="edit-person" data-index="${i}" aria-expanded="${person === i}" aria-label="Sửa ${esc(p)}">${avatar(p)}<span>${esc(p)}</span></button>`)
-    .join('')}<button class="chip add" data-action="edit-person" data-index="-1" aria-expanded="${person === -1}">${ICON.plus}<span>Thêm người</span></button></div>
+  const people = `<div class="chips">${limited('members', b.people
+    .map((p, i) => `<button class="chip" data-action="edit-person" data-index="${i}" aria-expanded="${person === i}" aria-label="Sửa ${esc(p)}">${avatar(p)}<span>${esc(p)}</span></button>`), 12, (button) => button)}<button class="chip add" data-action="edit-person" data-index="-1" aria-expanded="${person === -1}">${ICON.plus}<span>Thêm người</span></button></div>
     ${
       person === undefined
         ? ''
@@ -216,15 +241,14 @@ function expensesPanel(): string {
           ${errorLine()}${formActions(person >= 0 ? '<button type="button" class="danger" data-action="remove-person">Xoá khỏi bill</button>' : '')}</form>`
     }`;
   const current = editing?.kind === 'expense' ? editing.index : undefined;
-  const list = b.expenses
+  const list = limited('expenses', b.expenses
     .map((e, i) =>
       current === i
         ? `<li>${expenseForm(b, i)}</li>`
         : `<li><button class="expense" data-action="edit-expense" data-index="${i}">${avatar(e.payer)}<span class="person"><b>${esc(e.name)}</b>
-            <small>${esc(e.payer)} trả · ${e.participants ? `Chia cho ${esc(e.participants.join(', '))}` : 'Chia đều cả nhóm'}</small></span>
+            <small>${esc(e.payer)} trả · ${e.participants ? `Chia cho ${esc(describeSharers(e.participants, b.people))}` : 'Chia đều cả nhóm'}</small></span>
             <span class="expense-right"><span class="amount">${money(e.amount)}</span><span class="edit-icon" aria-hidden="true">${ICON.pencil}</span></span></button></li>`,
-    )
-    .join('');
+    ), 12);
   const listWrap =
     list || current === -1
       ? `<ul class="card-list expenses">${list}${current === -1 ? `<li>${expenseForm(b, -1)}</li>` : ''}</ul>`
@@ -235,13 +259,16 @@ function expensesPanel(): string {
 }
 
 function bankForm(): string {
-  const { bank } = report;
+  // Đang đổi sang tài khoản người khác thì để trống, tránh giữ nhầm số tài khoản cũ.
+  const bank = bankOwner ? undefined : report.bank;
+  const owner = bankOwner ?? bank?.owner;
   return `<form data-form="bank" class="editor"><div class="fields">
+    <label>Tài khoản của ai<select name="owner"><option value="">Không rõ hoặc người ngoài nhóm</option>${(bill?.people ?? []).map((p) => `<option${p === owner ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
     <label>Ngân hàng<input name="bank" list="banks" value="${esc(bank?.code ?? '')}" maxlength="60" required placeholder="VCB, Techcombank, MB..." autocomplete="off"></label>
     <label>Số tài khoản<input name="accountNumber" value="${esc(bank?.accountNumber ?? '')}" maxlength="40" required autocomplete="off"></label>
     <label>Chủ tài khoản (tuỳ chọn)<input name="accountName" value="${esc(bank?.accountName ?? '')}" maxlength="100" autocomplete="off"></label></div>
     <datalist id="banks">${banks.map((b) => `<option value="${esc(b.code)}">${esc(b.shortName)}</option>`).join('')}</datalist>
-    ${errorLine()}${formActions(bank ? '<button type="button" class="danger" data-action="remove-bank">Bỏ tài khoản</button>' : '')}</form>`;
+    ${errorLine()}${formActions(report.bank ? '<button type="button" class="danger" data-action="remove-bank">Bỏ tài khoản</button>' : '')}</form>`;
 }
 
 function qrPanel(): string {
@@ -257,17 +284,19 @@ function qrPanel(): string {
   const account = `<div class="account">
     <span class="account-meta">
       <span class="account-icon">${ICON.bank}</span>
-      <span><b>${esc(bank.shortName)} · ${esc(bank.accountNumber)}</b>${bank.accountName ? `<small>${esc(bank.accountName)}</small>` : ''}</span>
+      <span><b>${esc(bank.shortName)} · ${esc(bank.accountNumber)}</b>${bank.accountName || bank.owner ? `<small>${esc([bank.accountName, bank.owner && `của ${bank.owner}`].filter(Boolean).join(' · '))}</small>` : ''}</span>
     </span>
     ${bill ? `<button class="secondary" data-action="edit-bank">${ICON.pencil}<span>Đổi tài khoản</span></button>` : ''}
   </div>`;
   const payers = report.people.filter((p) => p.qr);
   const person = payers.find((p) => p.name === qrName) ?? payers[0];
   if (!person?.qr) {
-    return `${account}<div class="empty"><span class="empty-icon">${ICON.check}</span><p>Không ai cần chuyển thêm tiền.</p></div>`;
+    return `${account}${payoutNote()}<div class="empty"><span class="empty-icon">${ICON.check}</span><p>Không ai cần quét mã.</p></div>`;
   }
   const selector =
-    payers.length > 1
+    payers.length > 6
+      ? `<label>Người chuyển khoản<select name="qr-person">${payers.map((p) => `<option value="${esc(p.name)}"${p === person ? ' selected' : ''}>${esc(p.name)}, ${money(p.qr!.amount)}</option>`).join('')}</select></label>`
+      : payers.length > 1
       ? `<div class="chips" role="group" aria-label="Chọn người chuyển khoản">${payers
           .map(
             (p) =>
@@ -293,7 +322,7 @@ function qrPanel(): string {
       </figure>
       ${can().download ? `<div class="qr-actions"><button class="primary" data-action="save-qr">${ICON.download}<span>Tải ảnh QR</span></button></div>` : ''}
     </div>
-    ${account}`;
+    ${payoutNote()}${account}`;
 }
 
 /** Vẽ lại toàn bộ. focus là selector của phần tử nhận con trỏ sau khi vẽ. */
@@ -381,7 +410,8 @@ function scheduleSync(): void {
   syncTimer = setTimeout(() => void sendContext(), 400);
 }
 
-async function sendContext(): Promise<void> {
+/** Trả về true nếu agent đã nhận được đúng bản bill mới nhất. */
+async function sendContext(): Promise<boolean> {
   const sent = revision;
   let result: typeof sync = 'done';
   try {
@@ -389,23 +419,33 @@ async function sendContext(): Promise<void> {
   } catch {
     result = 'failed';
   }
-  if (sent !== revision) return; // Đã có lần sửa mới hơn, lần đó sẽ tự báo.
+  if (sent !== revision) return false; // Đã có lần sửa mới hơn, lần đó sẽ tự báo.
   sync = result;
   refreshNotice();
+  return result === 'done';
 }
 
-async function tellAgent(): Promise<void> {
-  if (can().context) {
-    sync = 'sending';
-    refreshNotice();
-    return sendContext();
-  }
+/** Gửi một tin nhắn thay người dùng để agent xem lại bill và trả lời ngay. */
+async function askAgent(): Promise<void> {
+  const asked = bill!;
+  asking = true;
+  sync = 'sending';
+  refreshNotice();
+  const changes = describeChanges(reviewed!, asked);
+  clearTimeout(syncTimer);
+  const synced = can().context && (await sendContext());
+  // Agent chưa nhận được bill qua ngữ cảnh thì gửi kèm ngay trong tin nhắn.
+  const full = synced ? '' : `\n\n${contextText()}`;
+  const text = `Mình vừa sửa bill trên bảng:\n${changes.map((c) => `- ${c}`).join('\n')}\nXem lại giúp mình có gì chưa ổn không.${full}`;
   try {
-    const { isError } = await app.sendMessage({ role: 'user', content: [{ type: 'text', text: contextText() }] });
-    sync = isError ? 'failed' : 'done';
+    const { isError } = await app.sendMessage({ role: 'user', content: [{ type: 'text', text }] });
+    if (isError) throw new Error('message');
+    reviewed = asked;
+    sync = 'asked';
   } catch {
     sync = 'failed';
   }
+  asking = false;
   refreshNotice();
 }
 
@@ -465,6 +505,7 @@ root.addEventListener('click', (event) => {
       return open({ kind: 'name' });
     case 'new-expense':
       tab = 'expenses';
+      expanded.add('expenses');
       if (!bill!.people.length) return open({ kind: 'person', index: -1 });
       return open({ kind: 'expense', index: -1 });
     case 'edit-expense':
@@ -472,6 +513,7 @@ root.addEventListener('click', (event) => {
     case 'edit-person':
       return open({ kind: 'person', index });
     case 'edit-bank':
+      bankOwner = undefined;
       return open({ kind: 'bank' });
     case 'save':
       return saveForm(button.closest('form')!);
@@ -493,8 +535,22 @@ root.addEventListener('click', (event) => {
       undo = undefined;
       return refreshNotice();
     }
-    case 'tell-agent':
-      return void tellAgent();
+    case 'ask-agent':
+      return void askAgent();
+    case 'retry-sync':
+      scheduleSync();
+      return refreshNotice();
+    case 'expand':
+      expanded.add(button.dataset.key!);
+      return render();
+    case 'use-account':
+      bankOwner = button.dataset.name;
+      tab = 'qr';
+      return open({ kind: 'bank' });
+    case 'check-all':
+    case 'check-none':
+      button.closest('form')!.querySelectorAll<HTMLInputElement>('[name="sharer"]').forEach((box) => (box.checked = button.dataset.action === 'check-all'));
+      return;
     case 'pdf':
       return void busy(button, 'Đang tạo...', 'Lỗi, thử lại', savePdf);
     case 'save-qr':
@@ -529,14 +585,22 @@ function saveForm(form: HTMLFormElement): void {
     }
     case 'bank': {
       const accountName = text('accountName');
+      const owner = text('owner');
       return commit(
-        (b) => ({ ...b, bank: { bank: text('bank'), accountNumber: text('accountNumber'), ...(accountName ? { accountName } : {}) } }),
+        (b) => ({ ...b, bank: { bank: text('bank'), accountNumber: text('accountNumber'), ...(accountName ? { accountName } : {}), ...(owner ? { owner } : {}) } }),
         'Đã lưu tài khoản nhận tiền.',
         '[data-action="edit-bank"]',
       );
     }
   }
 }
+
+root.addEventListener('change', (event) => {
+  const select = event.target as HTMLSelectElement;
+  if (select.name !== 'qr-person') return;
+  qrName = select.value;
+  render('[name="qr-person"]');
+});
 
 root.addEventListener('input', (event) => {
   if ((event.target as HTMLInputElement).name === 'amount') updatePreview();
@@ -582,6 +646,7 @@ app.ontoolresult = (result) => {
       // Không dựng lại được bill thì vẫn hiện kết quả của server, chỉ không cho sửa.
     }
   }
+  reviewed = bill;
   render();
 };
 

@@ -25,6 +25,8 @@ export interface Bill {
   accountNumber?: string;
   /** Tên chủ tài khoản (tùy chọn), hiển thị trên QR. */
   accountName?: string;
+  /** Người trong nhóm sở hữu tài khoản nhận tiền (tùy chọn). */
+  accountOwnerId?: string;
 }
 
 export interface Settlement {

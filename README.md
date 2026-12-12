@@ -10,7 +10,7 @@ Kể cho agent nghe ai đã trả khoản gì trong buổi đi ăn, đi chơi, c
 - Hiểu cách viết tiền quen thuộc: `450k`, `1tr2`, `1.200.000`, `2 triệu`.
 - Tự tạo QR chuyển khoản chuẩn NAPAS (EMVCo), quét được bằng mọi app ngân hàng, không phụ thuộc dịch vụ tạo ảnh bên ngoài.
 - Danh sách ngân hàng lấy trực tiếp từ API VietQR, có danh sách dự phòng khi API lỗi.
-- Hỗ trợ [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview): client hỗ trợ sẽ hiện bảng quyết toán ngay trong khung chat. Trên bảng có thể thêm, sửa, xoá khoản chi và người, đổi tài khoản nhận tiền, lưu PDF; bill mới được báo lại cho agent.
+- Hỗ trợ [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview): client hỗ trợ sẽ hiện bảng quyết toán ngay trong khung chat. Trên bảng có thể thêm, sửa, xoá khoản chi và người, đổi tài khoản nhận tiền, lưu PDF; bill mới được báo lại cho agent. Bấm "Sửa xong, hỏi agent" để agent xem lại các thay đổi và trả lời ngay.
 - Kèm skill `chia-bill` theo [extension Skills](https://modelcontextprotocol.io/extensions/skills/overview) để agent biết quy trình chia bill.
 
 ## Ví dụ
@@ -92,13 +92,13 @@ Ngoài ra có prompt `chia-bill` và skill `skill://chia-bill/SKILL.md` với c�
     { "name": "Khách sạn", "amount": "1tr8", "payer": "An" },
     { "name": "Lẩu", "amount": "450k", "payer": "Bình", "participants": ["An", "Bình"] }
   ],
-  "bank": { "bank": "VCB", "accountNumber": "0123456789", "accountName": "NGUYEN VAN AN" }
+  "bank": { "bank": "VCB", "accountNumber": "0123456789", "accountName": "NGUYEN VAN AN", "owner": "An" }
 }
 ```
 
 - Gọi người bằng tên. Tên không phân biệt hoa thường và dấu, nhưng không được trùng nhau.
 - `participants` bỏ trống nghĩa là chia đều cho tất cả.
-- `bank` không bắt buộc. Có thì mỗi người cần trả nhận một QR chuyển đúng phần của mình vào tài khoản này.
+- `bank` không bắt buộc. Có thì mỗi người cần trả nhận một QR chuyển đúng phần của mình vào tài khoản này. `bank.owner` là người trong nhóm sở hữu tài khoản: người đó không có QR cho chính mình, và kết quả ghi rõ họ phải chuyển tiếp cho ai.
 - Bill sai (tên lạ, số tiền không đọc được, tên trùng) thì tool trả về toàn bộ lỗi một lần để agent sửa.
 
 ## Cách tính

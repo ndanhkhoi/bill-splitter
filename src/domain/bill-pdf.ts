@@ -3,7 +3,7 @@ import { LOGO_HALVES, LOGO_LINES } from './logo.js';
 import { formatCurrency } from './money.js';
 import { PAGE_HEIGHT, PAGE_WIDTH, PdfDocument, printable, textWidth, wrapText, type FontName } from './pdf.js';
 import { qrShapes, type Shape } from './qr-art.js';
-import { buildReport } from './report.js';
+import { buildReport, describeSharers } from './report.js';
 import { sanitizeContent } from './vietqr.js';
 
 const BLUE = '#0064b5';
@@ -98,7 +98,7 @@ export async function billPdf(normalized: NormalizedBill, now = new Date()): Pro
     rows.forEach((row, rowIndex) => {
       // Cột căn phải là số tiền: không ngắt dòng vì rất dễ đọc nhầm, dài quá thì thu nhỏ chữ.
       const cells = row.map((cell, i) =>
-        columns[i].align === 'right' ? [cell.text] : wrapText(cell.text, cell.font ?? 'regular', 9.5, columns[i].width, 12),
+        columns[i].align === 'right' ? [cell.text] : wrapText(cell.text, cell.font ?? 'regular', 9.5, columns[i].width, 50),
       );
       const height = Math.max(...cells.map((lines) => lines.length)) * LEADING + 10;
       const broke = ensure(height);
@@ -131,7 +131,7 @@ export async function billPdf(normalized: NormalizedBill, now = new Date()): Pro
     const qrSize = 116;
     const cardHeight = 40 + 10 + qrSize + 10 + 18;
     const { shortName, accountNumber, accountName } = report.bank;
-    const bankLabel = `${shortName} · ${accountNumber}${accountName ? ` · ${accountName}` : ''}`;
+    const bankLabel = `${shortName} · ${accountNumber}${accountName ? ` · ${accountName}` : ''}${report.bank.owner ? ` (của ${report.bank.owner})` : ''}`;
     const bankLines = wrapText(bankLabel, 'bold', 9.5, CONTENT - 140, 2);
     const barHeight = Math.max(24, bankLines.length * LEADING + 10);
 
@@ -165,6 +165,17 @@ export async function billPdf(normalized: NormalizedBill, now = new Date()): Pro
     y += 10;
   }
 
+  if (report.bank?.owner && report.payouts) {
+    heading(`Nhận đủ tiền, ${printable(report.bank.owner)} chuyển tiếp`, 46);
+    table(
+      [
+        { title: 'Người nhận', x: MARGIN + 8, width: 300 },
+        { title: 'Số tiền', x: RIGHT - 8, width: 120, align: 'right' },
+      ],
+      report.payouts.map((p) => [{ text: p.to, font: 'bold' }, { text: formatCurrency(p.amount), font: 'bold', color: BLUE }]),
+    );
+  }
+
   // Chuyển khoản
   heading(payers.length > 0 ? 'Hoặc chuyển thẳng cho nhau' : 'Ai chuyển cho ai', 46);
   if (report.transactions.length === 0) {
@@ -184,6 +195,13 @@ export async function billPdf(normalized: NormalizedBill, now = new Date()): Pro
   // Khoản chi
   if (bill.expenses.length > 0) {
     const nameOf = new Map(bill.people.map((p) => [p.id, p.name]));
+    const everyone = [...nameOf.values()];
+    // PDF là bản lưu nên phải đủ tên, kèm số người khi danh sách dài.
+    const sharersCell = (names: string[]) => {
+      if (names.length === everyone.length) return `Cả nhóm (${names.length})`;
+      const short = describeSharers(names, everyone);
+      return short === `${names.length} người` ? `${short}: ${names.join(', ')}` : short.replace(/^cả nhóm/, 'Cả nhóm');
+    };
     heading('Các khoản chi', 54);
     table(
       [
@@ -195,7 +213,7 @@ export async function billPdf(normalized: NormalizedBill, now = new Date()): Pro
       bill.expenses.map((e) => [
         { text: e.name, font: 'bold' },
         { text: nameOf.get(e.payerId) ?? '' },
-        { text: e.participantIds.length === bill.people.length ? `Cả nhóm (${bill.people.length})` : e.participantIds.map((id) => nameOf.get(id)).join(', '), color: MUTED },
+        { text: sharersCell(e.participantIds.map((id) => nameOf.get(id)!)), color: MUTED },
         { text: formatCurrency(e.amount), font: 'bold' },
       ]),
     );

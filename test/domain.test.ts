@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BillValidationError, normalizeBill, toBillInput, type BillInput } from '../src/domain/bill-input.js';
 import { formatCurrency, parseAmount } from '../src/domain/money.js';
-import { buildReport } from '../src/domain/report.js';
+import { buildReport, describeSharers, formatReport } from '../src/domain/report.js';
 import { calculateSettlement } from '../src/domain/settlement.js';
 import { decodeBill, encodeBill } from '../src/domain/share.js';
 import type { Bill } from '../src/domain/types.js';
@@ -169,6 +169,48 @@ describe('buildReport', () => {
     expect(report.people[0].status).toBe('pay');
   });
 
+  // Sau khi sửa tiền khách sạn, An từ người được nhận thành người phải trả, nhưng tài khoản nhận vẫn là của An.
+  const reversed: BillInput = {
+    name: 'Đà Lạt',
+    people: ['An', 'Bình', 'Chi'],
+    expenses: [
+      { name: 'Khách sạn', amount: '240k', payer: 'An' },
+      { name: 'Lẩu', amount: '450k', payer: 'Bình', participants: ['An', 'Bình'] },
+    ],
+    bank: { bank: 'VCB', accountNumber: '0123456789', owner: 'An' },
+  };
+
+  it('chủ tài khoản phải trả tiền: không có QR cho chính mình, biết phải chuyển tiếp bao nhiêu', () => {
+    const report = buildReport(normalizeBill(reversed));
+    expect(report.people.filter((p) => p.qr).map((p) => [p.name, p.qr!.amount])).toEqual([['Chi', '80000']]);
+    expect(report.payouts).toEqual([{ to: 'Bình', amount: '145000' }]);
+    expect(report.warnings.join()).toContain('Đổi sang tài khoản của Bình');
+    expect(formatReport(report)).toContain('An chuyển tiếp cho:\n- Bình: 145.000₫');
+  });
+
+  it('đổi sang tài khoản của người được nhận thì mọi người chuyển thẳng', () => {
+    const report = buildReport(normalizeBill({ ...reversed, bank: { ...reversed.bank!, owner: 'Bình' } }));
+    expect(report.people.filter((p) => p.qr).map((p) => p.name).sort()).toEqual(['An', 'Chi']);
+    expect(report.payouts).toBeUndefined();
+    expect(report.warnings).toEqual([]);
+  });
+
+  it('không rõ chủ tài khoản thì nhắc, tên lạ thì báo lỗi, khớp nhiều người thì không đoán', () => {
+    const { owner: _, ...bank } = reversed.bank!;
+    expect(buildReport(normalizeBill({ ...reversed, bank })).warnings.join()).toContain('Chưa rõ tài khoản');
+    expect(() => normalizeBill({ ...reversed, bank: { ...bank, owner: 'Dũng' } })).toThrow('Dũng');
+    const twoMatches = { ...reversed, people: ['An', 'Văn An', 'Bình', 'Chi'], bank: { ...bank, accountName: 'NGUYEN VAN AN' } };
+    expect(normalizeBill(twoMatches).bill.accountOwnerId).toBeUndefined();
+  });
+
+  it('mô tả ngắn người cùng chia khi nhóm đông', () => {
+    const all = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+    expect(describeSharers(all, all)).toBe('cả nhóm');
+    expect(describeSharers(['A', 'B'], all)).toBe('A, B');
+    expect(describeSharers(all.slice(1), all)).toBe('cả nhóm trừ A');
+    expect(describeSharers(all.slice(0, 4), all)).toBe('4 người');
+  });
+
   it('cảnh báo khi chưa có khoản chi', () => {
     const report = buildReport(normalizeBill({ name: 'x', people: ['A', 'B'], expenses: [] }));
     expect(report.warnings).toContain('Bill chưa có khoản chi nào.');
@@ -186,7 +228,7 @@ describe('share', () => {
         { name: 'Khách sạn', amount: '1200000', payer: 'An' },
         { name: 'Lẩu', amount: '450000', payer: 'Bình', participants: ['An', 'Bình'] },
       ],
-      bank: { bank: 'VCB', accountNumber: '0123456789', accountName: 'NGUYEN VAN AN' },
+      bank: { bank: 'VCB', accountNumber: '0123456789', accountName: 'NGUYEN VAN AN', owner: 'An' },
     });
   });
 

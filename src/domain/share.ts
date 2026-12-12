@@ -29,6 +29,7 @@ const sharedBillSchema = z.object({
   bankCode: z.string().optional().catch(undefined),
   accountNumber: z.string().optional().catch(undefined),
   accountName: z.string().optional().catch(undefined),
+  accountOwnerId: z.string().optional().catch(undefined),
 });
 
 /** Nén bill thành chuỗi an toàn cho URL (tương thích định dạng link chia sẻ của bản web cũ). */

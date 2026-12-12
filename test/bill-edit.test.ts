@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeBill, type BillInput } from '../src/domain/bill-input.js';
 import { buildReport } from '../src/domain/report.js';
-import { addPerson, removeExpense, removePerson, renamePerson, saveExpense } from '../src/ui/bill-edit.js';
+import { addPerson, describeChanges, removeExpense, removePerson, renamePerson, saveExpense } from '../src/ui/bill-edit.js';
 
 const bill: BillInput = {
   name: 'Đà Lạt',
@@ -34,6 +34,29 @@ describe('sửa bill trên bảng', () => {
     expect(next.expenses[1].participants).toEqual(['An Nguyễn', 'Bình']);
     const before = balances(bill);
     expect(balances(next)).toEqual({ 'An Nguyễn': before.An, Bình: before.Bình, Chi: before.Chi });
+  });
+
+  it('liệt kê thay đổi kèm số cũ và số mới cho agent', () => {
+    const after: BillInput = {
+      ...bill,
+      people: ['An', 'Bình', 'Chi', 'Dũng'],
+      expenses: [{ ...bill.expenses[0], amount: '90000' }, bill.expenses[2], { name: 'Kem', amount: '60000', payer: 'Chi' }],
+      bank: { bank: 'VCB', accountNumber: '0123456789', owner: 'An' },
+    };
+    expect(describeChanges(bill, after)).toEqual([
+      'Thêm người: Dũng',
+      'Khoản "Khách sạn": 900.000₫ thành 90.000₫',
+      'Thêm khoản "Kem": 60.000₫, Chi trả, chia cho cả nhóm',
+      'Xoá khoản "Lẩu": 400.000₫',
+      'Tài khoản nhận tiền: chưa có thành VCB 0123456789 của An',
+    ]);
+    expect(describeChanges(bill, structuredClone(bill))).toEqual([]);
+  });
+
+  it('chủ tài khoản: đổi tên theo người, không cho xoá', () => {
+    const withBank: BillInput = { ...bill, bank: { bank: 'VCB', accountNumber: '0123456789', owner: 'Chi' } };
+    expect(renamePerson(withBank, 2, 'Chi Lê').bank?.owner).toBe('Chi Lê');
+    expect(() => removePerson(withBank, 2)).toThrow('Tài khoản nhận tiền là của Chi');
   });
 
   it('không cho xoá người trả, hoặc người duy nhất chịu một khoản', () => {

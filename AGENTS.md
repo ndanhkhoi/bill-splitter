@@ -37,7 +37,7 @@ npm run deploy      # wrangler deploy
 - `src/domain/`: lõi thuần, không phụ thuộc MCP.
   - `money.ts`: `parseAmount` đọc "450k", "1tr2", "1.200.000"; `formatCurrency` ra "1.200.000₫".
   - `bill-input.ts`: `BillInput` (người gọi bằng tên) -> `Bill` nội bộ (id `p1`, `e1`...). Gom mọi lỗi vào `BillValidationError`. `toBillInput` làm ngược lại.
-  - `settlement.ts`: `calculateSettlement`, `optimizeTransactions` (tham lam), `calculatePersonDetails`.
+  - `settlement.ts`: `calculateSettlement`, `optimizeTransactions` (tham lam), `calculateDetails`.
   - `report.ts`: `buildReport` (structuredContent) và `formatReport` (text).
   - `share.ts`: nén/giải nén LZString, tương thích link `?data=` của bản web cũ.
   - `banks.ts`: `BankDirectory` lấy danh sách từ `https://api.vietqr.io/v2/banks` (cache 12 giờ, lỗi thì dùng `banks-snapshot.ts`). `npm run update:banks` cập nhật bản dự phòng.
@@ -54,10 +54,11 @@ npm run deploy      # wrangler deploy
 ## Quy tắc với MCP Apps và Skills
 
 - Tool có giao diện vẫn phải trả `content` dạng text đầy đủ cho client không hiện được bảng.
+- Giữ `structuredContent` gọn: một số host đưa cả phần này vào ngữ cảnh của model. Chi tiết từng khoản của từng người để bảng tự tính từ `_meta.bill`.
 - `structuredContent` để vẽ bảng, `_meta.bill` là bill gốc để bảng cho sửa. Không đặt vào `_meta` thứ model cần biết.
 - Giao diện là một file HTML tự chứa, không tải gì từ ngoài, không dựa vào `localStorage` hay sự kiện `submit`.
 - Kiểm tra `app.getHostCapabilities()` trước khi dùng tính năng của host. Không có thì ẩn nút hoặc dùng cách khác.
-- Người dùng sửa bill trên bảng thì phải báo bill mới cho agent.
+- Người dùng sửa bill trên bảng thì phải báo bill mới cho agent. Chỉ gửi tin nhắn vào khung chat (`sendMessage`) khi người dùng bấm nút, không tự gửi sau mỗi lần sửa.
 - Chuỗi từ bill đưa vào HTML phải qua `esc()`.
 - Prompt `chia-bill` dùng chung nội dung `SKILL.md`, chỉ sửa một nơi. Quy tắc bắt buộc về dữ liệu phải nằm trong code, không chỉ trong skill.
 
