@@ -1,43 +1,61 @@
 {
-  "name": "bill-splitter",
-  "private": true,
-  "version": "0.0.0",
+  "name": "chia-bill-mcp",
+  "version": "1.0.0",
+  "description": "MCP server chia tiền bill nhóm cho AI Agent: quản lý bill, khoản chi, tính quyết toán tối ưu và tạo QR VietQR.",
   "type": "module",
+  "bin": {
+    "chia-bill-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "skills"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "eslint .",
-    "preview": "vite preview"
+    "build:assets": "node scripts/build-assets.mjs",
+    "build": "npm run build:assets && tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "dev": "npm run build:assets && tsx src/index.ts",
+    "dev:worker": "npm run build:assets && wrangler dev",
+    "deploy": "npm run build:assets && wrangler deploy",
+    "typecheck": "npm run build:assets && tsc -p tsconfig.json --noEmit && tsc -p tsconfig.worker.json && tsc -p tsconfig.ui.json",
+    "test": "npm run build:assets && vitest run",
+    "inspect": "npm run build && npx @modelcontextprotocol/inspector node dist/index.js",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "prepare": "npm run build"
   },
   "dependencies": {
-    "@tailwindcss/postcss": "^4.1.18",
-    "@types/react-select": "^5.0.0",
-    "autoprefixer": "^10.4.24",
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@modelcontextprotocol/server": "^2.5.0",
     "big.js": "^7.0.1",
-    "framer-motion": "^12.34.0",
-    "lucide-react": "^0.563.0",
     "lz-string": "^1.5.0",
-    "postcss": "^8.5.6",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "react-select": "^5.10.2",
-    "tailwindcss": "^4.1.18",
-    "zustand": "^5.0.11"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.1",
-    "@types/big.js": "^6.2.2",
-    "@types/lz-string": "^1.3.34",
-    "@types/node": "^24.10.1",
-    "@types/react": "^19.2.7",
-    "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^5.1.1",
-    "eslint": "^9.39.1",
-    "eslint-plugin-react-hooks": "^7.0.1",
-    "eslint-plugin-react-refresh": "^0.4.24",
-    "globals": "^16.5.0",
-    "typescript": "~5.9.3",
-    "typescript-eslint": "^8.48.0",
-    "vite": "^7.3.1"
-  }
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@types/big.js": "^7.0.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ndanhkhoi/bill-splitter.git"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-apps",
+    "agent-skills",
+    "bill-splitter",
+    "chia-bill",
+    "vietqr",
+    "vietnam"
+  ]
 }
