@@ -49,6 +49,8 @@ describe('MCP server', () => {
     const text = (result.content as Array<{ type: string; text: string }>)[0].text;
     expect(text).toContain('1.650.000₫');
     expect(text).toContain('Chuyển khoản tối ưu');
+    // Bảng trong khung chat cần bill gốc để cho sửa tại chỗ.
+    expect(result._meta?.bill).toMatchObject({ people: bill.people, bank: { bank: 'VCB' } });
   });
 
   it('settle_bill báo lỗi dữ liệu dạng isError', async () => {

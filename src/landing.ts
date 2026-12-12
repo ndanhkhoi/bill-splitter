@@ -30,7 +30,7 @@ function receipt(origin: string): string {
   return `<h2>${report.billName}</h2>
 <dl>${expenses.join('')}<div class="total"><dt>Tổng chi</dt><dd>${formatCurrency(report.total)}</dd></div></dl>
 <dl class="transfers">${transfers.join('')}</dl>
-<div class="scan">${qrSvg(origin, { margin: 0 })}<p>Thêm số tài khoản, mỗi người có một mã VietQR đúng số tiền. Mã mẫu này chỉ mở trang bạn đang xem.</p></div>`;
+<div class="scan">${qrSvg(origin, { margin: 0 })}<p>Thêm số tài khoản, mỗi người có một mã QR đúng số tiền. Mã mẫu này chỉ mở trang bạn đang xem.</p></div>`;
 }
 
 // Logo trên nền xanh bo góc, chừa lề quanh hình.

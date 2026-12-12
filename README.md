@@ -2,15 +2,15 @@
 
 MCP server chia tiền bill nhóm cho AI Agent, viết cho thói quen của người Việt.
 
-Kể cho agent nghe ai đã trả khoản gì trong buổi đi ăn, đi chơi, chuyến du lịch. Agent gọi Chia Bill để tính ai cần trả thêm, ai được nhận lại, cách chuyển khoản ít lần nhất, và tạo QR VietQR với đúng số tiền cho từng người.
+Kể cho agent nghe ai đã trả khoản gì trong buổi đi ăn, đi chơi, chuyến du lịch. Agent gọi Chia Bill để tính ai cần trả thêm, ai được nhận lại, cách chuyển khoản ít lần nhất, và tạo mã QR với đúng số tiền cho từng người.
 
 - Miễn phí, không cần tài khoản.
 - **Không lưu dữ liệu.** Server chỉ tính toán. Bill nằm trong cuộc trò chuyện của bạn.
 - Tính bằng `big.js`, làm tròn tới từng đồng, không sai số dấu phẩy động.
 - Hiểu cách viết tiền quen thuộc: `450k`, `1tr2`, `1.200.000`, `2 triệu`.
-- Tự tạo QR chuyển khoản chuẩn NAPAS/VietQR (EMVCo), quét được bằng mọi app ngân hàng, không phụ thuộc dịch vụ tạo ảnh bên ngoài.
+- Tự tạo QR chuyển khoản chuẩn NAPAS (EMVCo), quét được bằng mọi app ngân hàng, không phụ thuộc dịch vụ tạo ảnh bên ngoài.
 - Danh sách ngân hàng lấy trực tiếp từ API VietQR, có danh sách dự phòng khi API lỗi.
-- Hỗ trợ [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview): client hỗ trợ sẽ hiện bảng quyết toán kèm QR ngay trong khung chat.
+- Hỗ trợ [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview): client hỗ trợ sẽ hiện bảng quyết toán ngay trong khung chat. Trên bảng có thể thêm, sửa, xoá khoản chi và người, đổi tài khoản nhận tiền, lưu PDF; bill mới được báo lại cho agent.
 - Kèm skill `chia-bill` theo [extension Skills](https://modelcontextprotocol.io/extensions/skills/overview) để agent biết quy trình chia bill.
 
 ## Ví dụ
@@ -73,7 +73,7 @@ Server không lưu gì, nên agent giữ bill trong cuộc trò chuyện và g�
 
 | Tool | Việc làm |
 | --- | --- |
-| `settle_bill` | Tính số dư từng người, chi tiết đã trả và phần phải chịu, danh sách chuyển khoản tối ưu, mã QR VietQR cho người cần trả. Có giao diện MCP App. |
+| `settle_bill` | Tính số dư từng người, chi tiết đã trả và phần phải chịu, danh sách chuyển khoản tối ưu, mã QR cho người cần trả. Có giao diện MCP App. |
 | `generate_qr` | Tạo ảnh QR chuyển khoản (PNG) từ payload của `settle_bill`, hoặc từ ngân hàng + số tài khoản + số tiền + nội dung. |
 | `list_banks` | Tra ngân hàng theo mã, tên hoặc BIN. Lấy từ API VietQR, cache 12 giờ, có danh sách dự phòng. |
 | `export_pdf` | Tạo file PDF khổ A4 để gửi bạn bè: mã QR từng người, ai chuyển cho ai, các khoản chi, số dư. |
@@ -144,7 +144,7 @@ Cấu trúc:
 
 ```
 src/
-├── domain/          # Lõi: tính quyết toán, đọc số tiền, ngân hàng, QR VietQR + PNG, mã chia sẻ
+├── domain/          # Lõi: tính quyết toán, đọc số tiền, ngân hàng, mã QR, PNG, PDF, mã bill
 ├── ui/              # Giao diện MCP App (bảng quyết toán + QR)
 ├── server.ts        # Khai báo tool, prompt, resource, skill
 ├── index.ts         # Bản stdio (Node)
