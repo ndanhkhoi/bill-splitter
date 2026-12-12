@@ -35,9 +35,11 @@ npm run deploy      # wrangler deploy
   - `settlement.ts`: `calculateSettlement`, `optimizeTransactions` (tham lam), `calculatePersonDetails`.
   - `report.ts`: `buildReport` (structuredContent) và `formatReport` (text).
   - `share.ts`: nén/giải nén LZString, tương thích link `?data=` của bản web cũ.
-  - `banks.ts`, `qr.ts`: mã ngân hàng và link VietQR.
-- `src/server.ts`: `createChiaBillServer()` khai báo tool `settle_bill` (MCP App, `ui://chia-bill/report.html`), `list_banks`, `export_bill`, `import_bill`, prompt `chia-bill`, skill qua `SkillCatalog`.
-- `src/ui/`: giao diện MCP App, dùng `App` từ `@modelcontextprotocol/ext-apps`, hỗ trợ theme sáng/tối của host. Ảnh QR tải từ `https://img.vietqr.io` (khai báo trong CSP `resourceDomains`).
+  - `banks.ts`: `BankDirectory` lấy danh sách từ `https://api.vietqr.io/v2/banks` (cache 12 giờ, lỗi thì dùng `banks-snapshot.ts`). `npm run update:banks` cập nhật bản dự phòng.
+  - `vietqr.ts`: payload NAPAS/EMVCo + CRC16, port từ vietnam-bank-qr-mcp; test khớp output bản Python. Nội dung tối đa 25 ký tự, bỏ dấu.
+  - `png.ts`: mã hoá PNG thuần (CompressionStream), dùng chung cho server và UI.
+- `src/server.ts`: `createChiaBillServer()` khai báo tool `settle_bill` (MCP App, `ui://chia-bill/report.html`), `generate_qr`, `list_banks`, `export_bill`, `import_bill`, prompt `chia-bill`, skill qua `SkillCatalog`.
+- `src/ui/`: giao diện MCP App, dùng `App` từ `@modelcontextprotocol/ext-apps`, hỗ trợ theme sáng/tối của host. QR vẽ ngay trong trình duyệt từ payload (SVG), không tải gì từ bên ngoài; bấm vào QR để tải PNG qua `downloadFile`.
 
 ## Lưu ý quan trọng
 

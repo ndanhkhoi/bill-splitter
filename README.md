@@ -8,6 +8,8 @@ Kể cho agent nghe ai đã trả khoản gì trong buổi đi ăn, đi chơi, c
 - **Không lưu dữ liệu.** Server chỉ tính toán. Bill nằm trong cuộc trò chuyện của bạn.
 - Tính bằng `big.js`, làm tròn tới từng đồng, không sai số dấu phẩy động.
 - Hiểu cách viết tiền quen thuộc: `450k`, `1tr2`, `1.200.000`, `2 triệu`.
+- Tự tạo QR chuyển khoản chuẩn NAPAS/VietQR (EMVCo), quét được bằng mọi app ngân hàng, không phụ thuộc dịch vụ tạo ảnh bên ngoài.
+- Danh sách ngân hàng lấy trực tiếp từ API VietQR, có danh sách dự phòng khi API lỗi.
 - Hỗ trợ [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview): client hỗ trợ sẽ hiện bảng quyết toán kèm QR ngay trong khung chat.
 - Kèm skill `chia-bill` theo [extension Skills](https://modelcontextprotocol.io/extensions/skills/overview) để agent biết quy trình chia bill.
 
@@ -25,7 +27,7 @@ Chuyển khoản tối ưu
 - Bình chuyển cho An: 375.000₫
 ```
 
-kèm link QR cho Chi và Bình.
+kèm mã QR cho Chi và Bình.
 
 ## Kết nối
 
@@ -66,8 +68,9 @@ Server không lưu gì, nên agent giữ bill trong cuộc trò chuyện và g�
 
 | Tool | Việc làm |
 | --- | --- |
-| `settle_bill` | Tính số dư từng người, chi tiết đã trả và phần phải chịu, danh sách chuyển khoản tối ưu, link QR VietQR cho người cần trả. Có giao diện MCP App. |
-| `list_banks` | Tra mã ngân hàng (60+ ngân hàng Việt Nam) theo mã hoặc tên. |
+| `settle_bill` | Tính số dư từng người, chi tiết đã trả và phần phải chịu, danh sách chuyển khoản tối ưu, mã QR VietQR cho người cần trả. Có giao diện MCP App. |
+| `generate_qr` | Tạo ảnh QR chuyển khoản (PNG) từ payload của `settle_bill`, hoặc từ ngân hàng + số tài khoản + số tiền + nội dung. |
+| `list_banks` | Tra ngân hàng theo mã, tên hoặc BIN. Lấy từ API VietQR, cache 12 giờ, có danh sách dự phòng. |
 | `export_bill` | Nén bill thành mã chia sẻ để gửi bạn bè hoặc lưu lại. |
 | `import_bill` | Mở bill từ mã chia sẻ, hoặc từ link chia sẻ của bản web Chia Bill cũ (`...?data=...`). |
 
@@ -97,6 +100,12 @@ Ngoài ra có prompt `chia-bill` và skill `skill://chia-bill/SKILL.md` với c�
 1. Mỗi khoản chi chia đều cho những người cùng chia.
 2. Số dư mỗi người = tổng đã trả - tổng phần phải chịu. Dương là cần nhận lại, âm là cần trả thêm.
 3. Ghép người cần trả với người cần nhận theo thuật toán tham lam để số lần chuyển khoản ít nhất.
+
+## QR chuyển khoản
+
+Mã QR theo chuẩn NAPAS QR IBFTTA / EMVCo: dịch vụ `QRIBFTTA`, tiền tệ `704`, quốc gia `VN`, CRC16-CCITT. Nội dung chuyển khoản tự bỏ dấu và cắt còn 25 ký tự. Phần tạo payload port từ [vietnam-bank-qr-mcp](https://github.com/ndanhkhoi/vietnam-bank-qr-mcp) và được test khớp với bản gốc. Ảnh PNG tạo bằng code thuần, chạy được cả trên Node lẫn Cloudflare Workers.
+
+Cập nhật danh sách ngân hàng dự phòng: `npm run update:banks`.
 
 ## Tự deploy lên Cloudflare Workers
 
@@ -128,7 +137,7 @@ Cấu trúc:
 
 ```
 src/
-├── domain/          # Lõi: tính quyết toán, đọc số tiền, ngân hàng, QR, mã chia sẻ
+├── domain/          # Lõi: tính quyết toán, đọc số tiền, ngân hàng, QR VietQR + PNG, mã chia sẻ
 ├── ui/              # Giao diện MCP App (bảng quyết toán + QR)
 ├── server.ts        # Khai báo tool, prompt, resource, skill
 ├── index.ts         # Bản stdio (Node)

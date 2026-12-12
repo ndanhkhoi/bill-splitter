@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { listBanks, resolveBankCode } from '../src/domain/banks.js';
 import { BillValidationError, normalizeBill, toBillInput, type BillInput } from '../src/domain/bill-input.js';
 import { formatCurrency, parseAmount } from '../src/domain/money.js';
 import { buildReport } from '../src/domain/report.js';
@@ -131,9 +130,12 @@ describe('buildReport', () => {
     const chi = report.people.find((p) => p.name === 'Chi')!;
     expect(chi.status).toBe('pay');
     expect(chi.balance).toBe('-400000');
-    expect(chi.qrUrl).toContain('https://img.vietqr.io/image/VCB-0123456789-print.png?amount=400000');
+    expect(chi.qr).toMatchObject({ amount: '400000', content: 'Chi Da Lat' });
+    expect(chi.qr!.payload).toContain('0006970436'); // BIN Vietcombank
+    expect(chi.qr!.payload).toContain('5406400000');
+    expect(report.bank).toMatchObject({ code: 'VCB', bin: '970436', shortName: 'Vietcombank' });
     const an = report.people.find((p) => p.name === 'An')!;
-    expect(an.qrUrl).toBeUndefined();
+    expect(an.qr).toBeUndefined();
     expect(an.paidExpenses).toEqual([{ name: 'Khách sạn', amount: '1200000' }]);
     expect(report.people[0].status).toBe('pay');
   });
@@ -179,16 +181,5 @@ describe('share', () => {
   it('mã hỏng trả về null', () => {
     expect(decodeBill('khong-phai-ma')).toBeNull();
     expect(decodeBill('https://example.com/?x=1')).toBeNull();
-  });
-});
-
-describe('banks', () => {
-  it('tra cứu', () => {
-    expect(resolveBankCode('tcb')).toBe('TCB');
-    expect(resolveBankCode('Techcombank')).toBe('TCB');
-    expect(resolveBankCode('zzz')).toBeUndefined();
-    expect(listBanks('vietcom').map((b) => b.code)).toEqual(['VCB']);
-    expect(listBanks('mb')[0].code).toBe('MB');
-    expect(listBanks().length).toBeGreaterThan(60);
   });
 });

@@ -1,5 +1,7 @@
 import { App, applyDocumentTheme, applyHostStyleVariables } from '@modelcontextprotocol/ext-apps';
 import type { SettlementReport } from '../domain/report.js';
+import { qrPng, toBase64 } from '../domain/png.js';
+import { qrSvg } from '../domain/vietqr.js';
 
 const root = document.getElementById('app')!;
 
@@ -40,16 +42,18 @@ function render(report: SettlementReport): void {
         .join('')}</div>`
     : '<div class="sub">Không ai cần chuyển cho ai.</div>';
 
-  const payers = report.people.filter((p) => p.qrUrl);
+  const payers = report.people.filter((p) => p.qr);
   const bank = report.bank
     ? `<section class="card"><h2>Chuyển khoản vào tài khoản</h2>
-        <div class="sub">${esc(report.bank.name)} · ${esc(report.bank.accountNumber)}${report.bank.accountName ? ` · ${esc(report.bank.accountName)}` : ''}</div>
+        <div class="sub">${esc(report.bank.shortName)} · ${esc(report.bank.accountNumber)}${report.bank.accountName ? ` · ${esc(report.bank.accountName)}` : ''}</div>
         ${payers.length ? `<div class="qrs" style="margin-top:10px">${payers
-          .map((p) => `<div class="qr" data-url="${esc(p.qrUrl!)}" title="Mở ảnh QR">
-              <img src="${esc(p.qrUrl!)}" alt="QR ${esc(p.name)}" loading="lazy" />
-              <div class="name">${esc(p.name)}</div><div class="sub">${money(p.balance.slice(1))}</div>
+          .map((p, i) => `<div class="qr" data-index="${i}" title="Tải ảnh QR">
+              ${qrSvg(p.qr!.payload)}
+              <div class="name">${esc(p.name)}</div><div class="sub">${money(p.qr!.amount)}</div>
+              <div class="sub content">${esc(p.qr!.content)}</div>
             </div>`)
-          .join('')}</div>` : ''}
+          .join('')}</div>
+          <div class="sub" style="margin-top:8px">Quét bằng app ngân hàng bất kỳ. Bấm vào mã để tải ảnh.</div>` : ''}
       </section>`
     : '';
 
@@ -70,14 +74,18 @@ function render(report: SettlementReport): void {
     ${warnings}`;
 
   root.querySelectorAll<HTMLElement>('.qr').forEach((el) => {
-    el.addEventListener('click', () => {
-      const url = el.dataset.url;
-      if (url) void app.openLink({ url }).catch(() => undefined);
-    });
-  });
-  root.querySelectorAll<HTMLImageElement>('.qr img').forEach((img) => {
-    img.addEventListener('error', () => {
-      img.replaceWith(Object.assign(document.createElement('div'), { className: 'sub', textContent: 'Không tải được QR' }));
+    el.addEventListener('click', async () => {
+      const person = payers[Number(el.dataset.index)];
+      if (!person?.qr) return;
+      try {
+        const blob = toBase64(await qrPng(person.qr.payload, { scale: 12 }));
+        const file = `qr-${person.qr.content.replace(/\s+/g, '-') || 'chuyen-khoan'}.png`;
+        await app.downloadFile({
+          contents: [{ type: 'resource', resource: { uri: `file:///${file}`, mimeType: 'image/png', blob } }],
+        });
+      } catch {
+        // Host không hỗ trợ tải file: bỏ qua.
+      }
     });
   });
 }
