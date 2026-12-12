@@ -1,7 +1,7 @@
 import type { NormalizedBill } from './bill-input.js';
 import { formatCurrency } from './money.js';
 import { buildVietQrPayload, sanitizeContent } from './vietqr.js';
-import { calculatePersonDetails, calculateSettlement } from './settlement.js';
+import { calculateDetails, calculateSettlement } from './settlement.js';
 import type { Bill } from './types.js';
 
 export interface PersonReport {
@@ -28,7 +28,9 @@ export interface SettlementReport {
   perPerson: string;
   peopleCount: number;
   expenseCount: number;
-  bank?: { code: string; bin: string; shortName: string; name: string; accountNumber: string; accountName?: string };
+  bank?: { code: string; bin: string; shortName: string; name: string; accountNumber: string; accountName?: string; owner?: string };
+  /** Người giữ tài khoản nhận tiền thu hộ cả nhóm rồi chuyển lại cho những người này. Có khi biết chủ tài khoản. */
+  payouts?: Array<{ to: string; amount: string }>;
   people: PersonReport[];
   transactions: Array<{ from: string; to: string; amount: string }>;
   warnings: string[];
@@ -49,13 +51,15 @@ export function buildReport({ bill, bank, warnings: inputWarnings }: NormalizedB
   if (bill.expenses.length === 0) warnings.push('Bill chưa có khoản chi nào.');
 
   const byId = new Map(result.settlements.map((s) => [s.personId, s]));
+  const allDetails = calculateDetails(bill);
   const people: PersonReport[] = bill.people
     .map((person) => {
-      const details = calculatePersonDetails(person.id, bill);
+      const details = allDetails.get(person.id)!;
       const balance = byId.get(person.id)?.amountOwed ?? '0';
       const status: PersonReport['status'] = balance.startsWith('-') ? 'pay' : balance === '0' ? 'even' : 'receive';
       let qr: PersonReport['qr'];
-      if (status === 'pay' && bank && bill.accountNumber) {
+      // Chủ tài khoản không cần quét mã để tự chuyển cho mình.
+      if (status === 'pay' && bank && bill.accountNumber && person.id !== bill.accountOwnerId) {
         const amount = balance.slice(1);
         const content = transferContent(person.name, bill.name);
         qr = { payload: buildVietQrPayload({ bankBin: bank.bin, accountNumber: bill.accountNumber, amount, content }), amount, content };
@@ -68,18 +72,24 @@ export function buildReport({ bill, bank, warnings: inputWarnings }: NormalizedB
         balance,
         status,
         ...(qr ? { qr } : {}),
-        paidExpenses: details.paidExpenses.map((e) => ({ name: e.name, amount: e.amount })),
-        shares: details.participatedExpenses.map((e) => ({
-          name: e.name,
-          amount: e.amount,
-          share: e.share,
-          payer: e.payerName,
-          splitBetween: bill.expenses.find((x) => x.id === e.expenseId)?.participantIds.length ?? 0,
-        })),
+        paidExpenses: details.paidExpenses,
+        shares: details.shares,
       };
     })
     // Người cần trả lên trước, giống bản web.
     .sort((a, b) => Number(BigInt(a.balance) - BigInt(b.balance)));
+
+  const owner = bank ? bill.people.find((p) => p.id === bill.accountOwnerId)?.name : undefined;
+  const receivers = people.filter((p) => p.status === 'receive');
+  const payouts = owner ? receivers.filter((p) => p.name !== owner).map((p) => ({ to: p.name, amount: p.balance })) : undefined;
+  if (bank && receivers.length > 0) {
+    if (!owner) {
+      warnings.push('Chưa rõ tài khoản nhận tiền là của ai trong nhóm, nên người đó có thể thấy mã QR chuyển cho chính mình.');
+    } else if (receivers.length === 1 && receivers[0].name !== owner) {
+      const only = receivers[0].name;
+      warnings.push(`Chỉ ${only} được nhận lại tiền, nhưng tài khoản nhận là của ${owner}. Đổi sang tài khoản của ${only} thì mọi người chuyển thẳng, không cần qua ${owner}.`);
+    }
+  }
 
   return {
     billName: bill.name,
@@ -96,13 +106,24 @@ export function buildReport({ bill, bank, warnings: inputWarnings }: NormalizedB
             name: bank.name,
             accountNumber: bill.accountNumber,
             ...(bill.accountName ? { accountName: bill.accountName } : {}),
+            ...(owner ? { owner } : {}),
           },
+          ...(payouts?.length ? { payouts } : {}),
         }
       : {}),
     people,
     transactions: result.transactions,
     warnings,
   };
+}
+
+/** Mô tả ngắn những người cùng chia một khoản: "cả nhóm", "cả nhóm trừ An", "An, Bình" hoặc "12 người". */
+export function describeSharers(sharers: string[], everyone: string[]): string {
+  if (sharers.length === everyone.length) return 'cả nhóm';
+  const inside = new Set(sharers);
+  const missing = everyone.filter((p) => !inside.has(p));
+  if (sharers.length > 3 && missing.length <= 2) return `cả nhóm trừ ${missing.join(', ')}`;
+  return sharers.length <= 3 ? sharers.join(', ') : `${sharers.length} người`;
 }
 
 /** Bản text tiếng Việt cho client không hiển thị được MCP App. */
@@ -129,7 +150,11 @@ export function formatReport(report: SettlementReport): string {
   if (report.bank) {
     lines.push('');
     lines.push(`## Tài khoản nhận tiền`);
-    lines.push(`${report.bank.shortName} - ${report.bank.accountNumber}${report.bank.accountName ? ` - ${report.bank.accountName}` : ''}`);
+    lines.push(`${report.bank.shortName} - ${report.bank.accountNumber}${report.bank.accountName ? ` - ${report.bank.accountName}` : ''}${report.bank.owner ? ` (của ${report.bank.owner})` : ''}`);
+    if (report.payouts) {
+      lines.push(`Sau khi nhận đủ, ${report.bank.owner} chuyển tiếp cho:`);
+      for (const p of report.payouts) lines.push(`- ${p.to}: ${formatCurrency(p.amount)}`);
+    }
     const payers = report.people.filter((p) => p.qr);
     if (payers.length > 0) {
       lines.push('');

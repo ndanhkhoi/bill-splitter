@@ -1,5 +1,5 @@
 import Big from 'big.js';
-import type { Bill, Expense, Settlement, Transaction } from './types.js';
+import type { Bill, Settlement, Transaction } from './types.js';
 
 export interface SettlementResult {
   /** Tổng chi của cả bill. */
@@ -105,51 +105,26 @@ export function optimizeTransactions(settlements: Settlement[]): Transaction[] {
 }
 
 export interface PersonDetails {
-  personId: string;
-  personName: string;
   totalPaid: string;
-  totalShare: string;
-  /** Dương: cần nhận thêm. Âm: cần trả thêm. */
-  balance: string;
-  paidExpenses: Array<{ expenseId: string; name: string; amount: string }>;
-  participatedExpenses: Array<{ expenseId: string; name: string; amount: string; share: string; payerName: string }>;
+  paidExpenses: Array<{ name: string; amount: string }>;
+  shares: Array<{ name: string; amount: string; share: string; payer: string; splitBetween: number }>;
 }
 
-/** Chi tiết của một người: đã trả những khoản nào, phải chịu phần nào. */
-export function calculatePersonDetails(personId: string, bill: Pick<Bill, 'people' | 'expenses'>): PersonDetails {
-  const person = bill.people.find((p) => p.id === personId);
-  const nameOf = (id: string) => bill.people.find((p) => p.id === id)?.name ?? id;
-  let totalPaid = new Big(0);
-  let totalShare = new Big(0);
-  const paidExpenses: PersonDetails['paidExpenses'] = [];
-  const participatedExpenses: PersonDetails['participatedExpenses'] = [];
-
-  bill.expenses.forEach((expense: Expense) => {
-    const amount = new Big(expense.amount);
-    if (expense.payerId === personId) {
-      totalPaid = totalPaid.plus(amount);
-      paidExpenses.push({ expenseId: expense.id, name: expense.name, amount: expense.amount });
+/** Chi tiết từng người: đã trả những khoản nào, phải chịu phần nào. Duyệt một lượt để bill lớn vẫn nhanh. */
+export function calculateDetails(bill: Pick<Bill, 'people' | 'expenses'>): Map<string, PersonDetails> {
+  const nameOf = new Map(bill.people.map((p) => [p.id, p.name]));
+  const details = new Map<string, PersonDetails>(bill.people.map((p) => [p.id, { totalPaid: '0', paidExpenses: [], shares: [] }]));
+  for (const { name, amount, payerId, participantIds } of bill.expenses) {
+    const payer = details.get(payerId);
+    if (payer) {
+      payer.totalPaid = new Big(payer.totalPaid).plus(amount).toFixed(0);
+      payer.paidExpenses.push({ name, amount });
     }
-    if (expense.participantIds.includes(personId)) {
-      const share = amount.div(expense.participantIds.length);
-      totalShare = totalShare.plus(share);
-      participatedExpenses.push({
-        expenseId: expense.id,
-        name: expense.name,
-        amount: expense.amount,
-        share: share.round(0, Big.roundHalfUp).toFixed(0),
-        payerName: nameOf(expense.payerId),
-      });
-    }
-  });
-
-  return {
-    personId,
-    personName: person?.name ?? personId,
-    totalPaid: totalPaid.round(0, Big.roundHalfUp).toFixed(0),
-    totalShare: totalShare.round(0, Big.roundHalfUp).toFixed(0),
-    balance: totalPaid.minus(totalShare).round(0, Big.roundHalfUp).toFixed(0),
-    paidExpenses,
-    participatedExpenses,
-  };
+    const splitBetween = participantIds.length;
+    if (splitBetween === 0) continue;
+    const share = new Big(amount).div(splitBetween).round(0, Big.roundHalfUp).toFixed(0);
+    const line = { name, amount, share, payer: nameOf.get(payerId) ?? payerId, splitBetween };
+    for (const id of participantIds) details.get(id)?.shares.push(line);
+  }
+  return details;
 }

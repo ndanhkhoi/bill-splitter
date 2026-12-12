@@ -49,6 +49,11 @@ const billSchema = z
         bank: z.string().max(60).describe('Mã ngân hàng (VCB, TCB, MB, ...) hoặc tên (Vietcombank). Xem list_banks.'),
         accountNumber: z.string().max(40).describe('Số tài khoản nhận tiền.'),
         accountName: z.string().max(100).optional().describe('Tên chủ tài khoản (tùy chọn).'),
+        owner: z
+          .string()
+          .max(200)
+          .optional()
+          .describe('Tên người trong people sở hữu tài khoản này. Nên điền: server dùng để không tạo QR cho chính người đó và tính tiền họ phải chuyển tiếp.'),
       })
       .optional()
       .describe('Tài khoản của người đứng ra thu tiền. Có thì mỗi người cần trả sẽ có mã QR riêng.'),
@@ -125,7 +130,8 @@ export async function createChiaBillServer(options: ChiaBillServerOptions = {}):
         const report = buildReport(normalized);
         return {
           content: [{ type: 'text' as const, text: formatReport(report) }],
-          structuredContent: report as unknown as Record<string, unknown>,
+          // Bỏ chi tiết từng khoản của từng người: bill đông người sẽ nặng tới vài MB. Bảng tự tính lại từ _meta.bill.
+          structuredContent: { ...report, people: report.people.map(({ paidExpenses: _paid, shares: _shares, ...person }) => person) },
           // Bill gốc cho bảng trong khung chat để người dùng sửa tại chỗ. _meta không đưa vào ngữ cảnh của model.
           _meta: { bill: toBillInput(normalized.bill) },
         };

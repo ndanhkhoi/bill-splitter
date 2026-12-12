@@ -17,7 +17,7 @@ Server Chia Bill **không lưu gì**. Bạn tự giữ bill trong cuộc trò ch
     { "name": "Khách sạn", "amount": "1tr8", "payer": "An" },
     { "name": "Lẩu", "amount": "450k", "payer": "Bình", "participants": ["An", "Bình"] }
   ],
-  "bank": { "bank": "VCB", "accountNumber": "0123456789", "accountName": "NGUYEN VAN AN" }
+  "bank": { "bank": "VCB", "accountNumber": "0123456789", "accountName": "NGUYEN VAN AN", "owner": "An" }
 }
 ```
 
@@ -26,6 +26,8 @@ Server Chia Bill **không lưu gì**. Bạn tự giữ bill trong cuộc trò ch
 - `expenses[].participants`: bỏ trống nghĩa là chia đều cho **tất cả** mọi người. Chỉ ghi khi khoản đó chỉ một số người dùng.
 - `amount`: ghi nguyên như người dùng nói ("450k", "1tr2", "1.200.000", "2 triệu"). Server tự đọc và làm tròn tới đồng.
 - `bank` (tùy chọn): tài khoản nhận tiền của người đứng ra thu. Có `bank` thì mỗi người cần trả sẽ có một mã QR chuyển khoản với đúng số tiền và nội dung chuyển khoản. `bank` nhận mã (VCB), tên (Vietcombank) hoặc BIN. Không chắc thì gọi `list_banks`.
+
+- `bank.owner`: tên người trong `people` sở hữu tài khoản đó. Luôn điền khi biết. Người này không có mã QR cho chính mình, và server tính sẵn (`payouts`) họ phải chuyển tiếp cho ai sau khi thu đủ.
 
 ## Quy trình
 
@@ -41,6 +43,9 @@ Server Chia Bill **không lưu gì**. Bạn tự giữ bill trong cuộc trò ch
 Client hỗ trợ MCP Apps hiện bảng cho phép người dùng tự thêm, sửa, xoá khoản chi và người, đổi tài khoản. Sau mỗi lần sửa, bảng gửi bill mới vào ngữ cảnh.
 
 - Luôn dùng bill mới nhất từ bảng, thay cho bill bạn đang giữ. Không cần gọi lại `settle_bill` chỉ để xác nhận.
+- Người dùng bấm "Sửa xong, hỏi agent" thì bảng gửi tin nhắn liệt kê thay đổi. Trả lời ngắn gọn: kết quả mới, và chỉ hỏi lại khi có điểm đáng ngờ. Nên để ý:
+  - Số tiền thay đổi bất thường, ví dụ thiếu hoặc thừa một số 0.
+  - Người nhận lại tiền đã đổi mà tài khoản nhận vẫn của người cũ. Gợi ý dùng tài khoản của người được nhận, hoặc nêu rõ chủ tài khoản phải chuyển tiếp cho ai, bao nhiêu.
 - Người dùng muốn tự nhập: gọi `settle_bill` với tên bill, danh sách người đã biết và `expenses: []` để mở bảng trống.
 
 ## Khi tool báo lỗi
