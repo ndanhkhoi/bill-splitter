@@ -19,6 +19,7 @@ const bundle = await build({
 const script = bundle.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const template = await readFile(join(root, 'src/ui/report.html'), 'utf8');
 const html = template.replace('<script>/*__APP_SCRIPT__*/</script>', () => `<script type="module">${script}</script>`);
+const landing = await readFile(join(root, 'src/ui/landing.html'), 'utf8');
 
 async function walk(dir) {
   const out = [];
@@ -41,6 +42,7 @@ await writeFile(
   out,
   `// File sinh tự động bởi scripts/build-assets.mjs. Không sửa tay.\n` +
     `export const REPORT_HTML: string = ${JSON.stringify(html)};\n` +
+    `export const LANDING_HTML: string = ${JSON.stringify(landing)};\n` +
     `export const SKILL_FILES: Record<string, string> = ${JSON.stringify(skillFiles, null, 2)};\n`,
 );
 console.log(`assets: report.html ${(html.length / 1024).toFixed(0)} KB, ${Object.keys(skillFiles).length} skill file(s)`);
