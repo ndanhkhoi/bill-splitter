@@ -42,7 +42,8 @@ npm run deploy      # wrangler deploy
   - `share.ts`: nén/giải nén LZString, tương thích link `?data=` của bản web cũ.
   - `banks.ts`: `BankDirectory` lấy danh sách từ `https://api.vietqr.io/v2/banks` (cache 12 giờ, lỗi thì dùng `banks-snapshot.ts`). `npm run update:banks` cập nhật bản dự phòng.
   - `vietqr.ts`: payload NAPAS/EMVCo + CRC16, port từ vietnam-bank-qr-mcp; test khớp output bản Python. Nội dung tối đa 25 ký tự, bỏ dấu.
-  - `qr-art.ts`: kiểu vẽ QR (ô bo tròn, ba góc xanh, logo ở giữa), dùng chung cho SVG, PNG và PDF. Sửa kiểu vẽ thì `test/qr-art.test.ts` phải quét lại được.
+  - `qr-art.ts`: kiểu vẽ QR (ô bo tròn, ba góc theo màu ngân hàng nhận tiền, logo ngân hàng ở giữa; không rõ ngân hàng thì dùng màu và logo Chia Bill), dùng chung cho SVG, PNG và PDF. Sửa kiểu vẽ thì `test/qr-art.test.ts` phải quét lại được.
+  - `bank-logo.ts`: nhận ra ngân hàng từ BIN trong payload. `bank-brands.ts`: logo và màu, do `npm run update:banks` sinh ra, không sửa tay. Màu sai hoặc logo nguồn gắn nhầm thì sửa `COLOR_OVERRIDES`, `WRONG_LOGOS` trong `scripts/update-banks.mjs`. Chạy lại script xong phải nhìn lại logo, vì nguồn từng gắn nhầm.
   - `logo.ts`: logo tờ bill xé đôi, dùng cho trang chủ, favicon, QR và PDF.
   - `png.ts`: vẽ PNG thuần (CompressionStream), dùng chung cho server và UI.
   - `pdf.ts`: bộ ghi PDF tối giản với font Be Vietnam Pro nhúng sẵn. `bill-pdf.ts`: trình bày bill khổ A4.

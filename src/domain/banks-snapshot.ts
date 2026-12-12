@@ -67,7 +67,7 @@ export const BANKS_SNAPSHOT: Bank[] = [
     "code": "STB",
     "bin": "970403",
     "shortName": "Sacombank",
-    "name": "Ngân hàng TMCP Sài Gòn Thương Tín"
+    "name": "Ngân hàng TMCP Sài Gòn Tài Lộc"
   },
   {
     "code": "HDB",
@@ -109,7 +109,7 @@ export const BANKS_SNAPSHOT: Bank[] = [
     "code": "MSB",
     "bin": "970426",
     "shortName": "MSB",
-    "name": "Ngân hàng TMCP Hàng Hải Việt Nam"
+    "name": "Ngân hàng TMCP Hàng Hải"
   },
   {
     "code": "CAKE",
@@ -139,7 +139,7 @@ export const BANKS_SNAPSHOT: Bank[] = [
     "code": "VNPTMONEY",
     "bin": "971011",
     "shortName": "VNPTMoney",
-    "name": "VNPT Money"
+    "name": "Trung tâm dịch vụ tài chính số VNPT- Chi nhánh Tổng công ty truyền thông (VNPT Fintech)"
   },
   {
     "code": "SGICB",
@@ -154,22 +154,22 @@ export const BANKS_SNAPSHOT: Bank[] = [
     "name": "Ngân hàng TMCP Bắc Á"
   },
   {
-    "code": "momo",
-    "bin": "971025",
-    "shortName": "MoMo",
-    "name": "CTCP Dịch Vụ Di Động Trực Tuyến"
+    "code": "PVCB",
+    "bin": "970412",
+    "shortName": "PVcomBank",
+    "name": "Ngân hàng TMCP Đại Chúng Việt Nam"
   },
   {
     "code": "PVDB",
     "bin": "971133",
     "shortName": "PVcomBank Pay",
-    "name": "Ngân hàng TMCP Đại Chúng Việt Nam Ngân hàng số"
+    "name": "Ngân hàng số PVcomBank"
   },
   {
-    "code": "PVCB",
-    "bin": "970412",
-    "shortName": "PVcomBank",
-    "name": "Ngân hàng TMCP Đại Chúng Việt Nam"
+    "code": "momo",
+    "bin": "971025",
+    "shortName": "MoMo",
+    "name": "CTCP Dịch Vụ Di Động Trực Tuyến"
   },
   {
     "code": "MBV",
@@ -256,22 +256,40 @@ export const BANKS_SNAPSHOT: Bank[] = [
     "name": "Ngân hàng Đại chúng TNHH Kasikornbank"
   },
   {
+    "code": "KEBHANAHN",
+    "bin": "970467",
+    "shortName": "KEBHANAHN",
+    "name": "Ngân hàng KEB Hana – Chi nhánh Hà Nội"
+  },
+  {
+    "code": "CUBHCM",
+    "bin": "168999",
+    "shortName": "CUBHCM",
+    "name": "Ngân hàng Cathay United Bank – Chi nhánh Hồ Chí Minh"
+  },
+  {
     "code": "MAFC",
     "bin": "977777",
     "shortName": "MAFC",
     "name": "Công ty Tài chính TNHH MTV Mirae Asset (Việt Nam) "
   },
   {
-    "code": "HLBVN",
-    "bin": "970442",
-    "shortName": "HongLeong",
-    "name": "Ngân hàng TNHH MTV Hong Leong Việt Nam"
+    "code": "TNEX",
+    "bin": "963326",
+    "shortName": "TNEX",
+    "name": "TNEX by MSB"
   },
   {
-    "code": "KEBHANAHN",
-    "bin": "970467",
-    "shortName": "KEBHANAHN",
-    "name": "Ngân hàng KEB Hana – Chi nhánh Hà Nội"
+    "code": "ZALOPAY",
+    "bin": "971101",
+    "shortName": "ZaloPay",
+    "name": "Ví điện tử ZaloPay"
+  },
+  {
+    "code": "BAOKIM",
+    "bin": "971022",
+    "shortName": "BaoKim",
+    "name": "Công ty Cổ phần Thương mại Điện tử Bảo Kim"
   },
   {
     "code": "KEBHANAHCM",
@@ -280,16 +298,76 @@ export const BANKS_SNAPSHOT: Bank[] = [
     "name": "Ngân hàng KEB Hana – Chi nhánh Thành phố Hồ Chí Minh"
   },
   {
-    "code": "CITIBANK",
-    "bin": "533948",
-    "shortName": "Citibank",
-    "name": "Ngân hàng Citibank, N.A. - Chi nhánh Hà Nội"
+    "code": "VBSP",
+    "bin": "999888",
+    "shortName": "VBSP",
+    "name": "Ngân hàng Chính sách Xã hội"
+  },
+  {
+    "code": "MVAS",
+    "bin": "971032",
+    "shortName": "MVAS",
+    "name": "Trung tâm Dịch vụ số Mobifone – Chi nhánh Tổng Công ty viễn thông Mobifone"
+  },
+  {
+    "code": "ICBC",
+    "bin": "963669",
+    "shortName": "ICBC",
+    "name": "Ngân hàng Công thương Trung Quốc – Chi nhánh thành phố Hà Nội"
+  },
+  {
+    "code": "ESUN",
+    "bin": "963686",
+    "shortName": "ESUN",
+    "name": "Ngân hàng Thương mại TNHH E.SUN – Chi nhánh Đồng Nai (ESUNBANK)"
+  },
+  {
+    "code": "BSP",
+    "bin": "970465",
+    "shortName": "BSP",
+    "name": "Ngân hàng SinoPac - Chi nhánh Thành phố Hồ Chí Minh"
+  },
+  {
+    "code": "BOCHK",
+    "bin": "963688",
+    "shortName": "BOCHK",
+    "name": "Ngân hàng Bank of China (Hong Kong) Limited – Chi nhánh Hồ Chí Minh"
+  },
+  {
+    "code": "BNP HN",
+    "bin": "963668",
+    "shortName": "BNP HN",
+    "name": "Ngân hàng BNP Paribas – Chi nhánh Hà Nội"
+  },
+  {
+    "code": "BIDC",
+    "bin": "555666",
+    "shortName": "BIDC",
+    "name": "Ngân hàng Đầu Tư Và Phát Triển Campuchia - Chi nhánh Hà Nội"
+  },
+  {
+    "code": "BNP HCM",
+    "bin": "963666",
+    "shortName": "BNP HCM",
+    "name": "Ngân hàng BNP Paribas – Chi nhánh Thành phố Hồ Chí Minh"
+  },
+  {
+    "code": "VICASSO",
+    "bin": "971022",
+    "shortName": "ViCasso",
+    "name": "Ví Casso by Bảo Kim"
+  },
+  {
+    "code": "IVB",
+    "bin": "970434",
+    "shortName": "IndovinaBank",
+    "name": "Ngân hàng TNHH Indovina"
   },
   {
     "code": "CBB",
     "bin": "970444",
     "shortName": "CBBank",
-    "name": "Ngân hàng Thương mại TNHH MTV Xây dựng Việt Nam"
+    "name": "Ngân hàng Thương mại trách nhiệm hữu hạn một thành viên Ngoại thương Công nghệ số (Vietcombank Neo Limited)"
   },
   {
     "code": "CIMB",
@@ -307,13 +385,7 @@ export const BANKS_SNAPSHOT: Bank[] = [
     "code": "Vikki",
     "bin": "970406",
     "shortName": "Vikki",
-    "name": "Ngân hàng TNHH MTV Số Vikki"
-  },
-  {
-    "code": "VBSP",
-    "bin": "999888",
-    "shortName": "VBSP",
-    "name": "Ngân hàng Chính sách Xã hội"
+    "name": "Ngân hàng TNHH Một thành viên số Vikki"
   },
   {
     "code": "GPB",
@@ -322,28 +394,10 @@ export const BANKS_SNAPSHOT: Bank[] = [
     "name": "Ngân hàng Thương mại TNHH MTV Dầu Khí Toàn Cầu"
   },
   {
-    "code": "KBHCM",
-    "bin": "970463",
-    "shortName": "KookminHCM",
-    "name": "Ngân hàng Kookmin - Chi nhánh Thành phố Hồ Chí Minh"
-  },
-  {
-    "code": "KBHN",
-    "bin": "970462",
-    "shortName": "KookminHN",
-    "name": "Ngân hàng Kookmin - Chi nhánh Hà Nội"
-  },
-  {
-    "code": "WVN",
-    "bin": "970457",
-    "shortName": "Woori",
-    "name": "Ngân hàng TNHH MTV Woori Việt Nam"
-  },
-  {
-    "code": "VRB",
-    "bin": "970421",
-    "shortName": "VRB",
-    "name": "Ngân hàng Liên doanh Việt - Nga"
+    "code": "HLBVN",
+    "bin": "970442",
+    "shortName": "HongLeong",
+    "name": "Ngân hàng TNHH MTV Hong Leong Việt Nam"
   },
   {
     "code": "HSBC",
@@ -364,16 +418,10 @@ export const BANKS_SNAPSHOT: Bank[] = [
     "name": "Ngân hàng Công nghiệp Hàn Quốc - Chi nhánh TP. Hồ Chí Minh"
   },
   {
-    "code": "IVB",
-    "bin": "970434",
-    "shortName": "IndovinaBank",
-    "name": "Ngân hàng TNHH Indovina"
-  },
-  {
-    "code": "UOB",
-    "bin": "970458",
-    "shortName": "UnitedOverseas",
-    "name": "Ngân hàng United Overseas - Chi nhánh TP. Hồ Chí Minh"
+    "code": "CITIBANK",
+    "bin": "533948",
+    "shortName": "Citibank",
+    "name": "Ngân hàng Citibank, N.A. - Chi nhánh Hà Nội"
   },
   {
     "code": "NHB HN",
@@ -382,15 +430,45 @@ export const BANKS_SNAPSHOT: Bank[] = [
     "name": "Ngân hàng Nonghyup - Chi nhánh Hà Nội"
   },
   {
+    "code": "PBVN",
+    "bin": "970439",
+    "shortName": "PublicBank",
+    "name": "Ngân hàng TNHH MTV Public Việt Nam"
+  },
+  {
     "code": "SCVN",
     "bin": "970410",
     "shortName": "StandardChartered",
     "name": "Ngân hàng TNHH MTV Standard Chartered Bank Việt Nam"
   },
   {
-    "code": "PBVN",
-    "bin": "970439",
-    "shortName": "PublicBank",
-    "name": "Ngân hàng TNHH MTV Public Việt Nam"
+    "code": "UOB",
+    "bin": "970458",
+    "shortName": "UnitedOverseas",
+    "name": "Ngân hàng United Overseas - Chi nhánh TP. Hồ Chí Minh"
+  },
+  {
+    "code": "VRB",
+    "bin": "970421",
+    "shortName": "VRB",
+    "name": "Ngân hàng Liên doanh Việt - Nga"
+  },
+  {
+    "code": "WVN",
+    "bin": "970457",
+    "shortName": "Woori",
+    "name": "Ngân hàng TNHH MTV Woori Việt Nam"
+  },
+  {
+    "code": "KBHN",
+    "bin": "970462",
+    "shortName": "KookminHN",
+    "name": "Ngân hàng Kookmin - Chi nhánh Hà Nội"
+  },
+  {
+    "code": "KBHCM",
+    "bin": "970463",
+    "shortName": "KookminHCM",
+    "name": "Ngân hàng Kookmin - Chi nhánh Thành phố Hồ Chí Minh"
   }
 ];

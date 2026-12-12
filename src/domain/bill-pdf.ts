@@ -159,8 +159,11 @@ export async function billPdf(normalized: NormalizedBill, now = new Date()): Pro
       doc.text(wrapText(person.name, 'bold', 9.5, width - 16, 1)[0], middle, y + 15.5, { font: 'bold', size: 9.5, color: INK, align: 'center' });
       doc.text(formatCurrency(person.qr!.amount), middle, y + 32, { font: 'bold', size: 13, color: BLUE, align: 'center' });
 
-      const { size, shapes } = qrShapes(person.qr!.payload);
-      doc.shapes(shapes, x + (width - qrSize) / 2, y + 50, qrSize / size);
+      const { size, shapes, logo } = qrShapes(person.qr!.payload);
+      const left = x + (width - qrSize) / 2;
+      const unit = qrSize / size;
+      doc.shapes(shapes, left, y + 50, unit);
+      if (logo) doc.logo(logo.png, left + logo.x * unit, y + 50 + logo.y * unit, logo.size * unit);
 
       doc.rect(x + 12, y + cardHeight - 20, width - 24, 0.5, BORDER);
       doc.text(person.qr!.content, middle, y + cardHeight - 7.5, { size: 7.8, color: MUTED, align: 'center' });

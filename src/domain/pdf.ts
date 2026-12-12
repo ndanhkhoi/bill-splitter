@@ -1,6 +1,7 @@
 // Bộ ghi PDF tối giản: chữ tiếng Việt (font nhúng), hình khối màu, nhiều trang.
 // Chạy được trên Node và Cloudflare Workers, không cần thư viện PDF. Gốc toạ độ ở góc trên trái, đơn vị pt.
 import { PDF_FONTS, type PdfFont } from '../generated/pdf-fonts.js';
+import { parseLogo } from './bank-logo.js';
 import { deflate } from './png.js';
 import type { Shape } from './qr-art.js';
 
@@ -61,6 +62,8 @@ export interface TextOptions {
 
 export class PdfDocument {
   private readonly pages: string[][] = [];
+  /** Mỗi logo chỉ nhúng một lần dù dùng cho nhiều mã QR. */
+  private readonly logos: string[] = [];
 
   addPage(): void {
     this.pages.push([]);
@@ -121,6 +124,12 @@ export class PdfDocument {
     if (current) this.draw(`q ${num(scale)} 0 0 ${num(-scale)} ${num(x)} ${num(PAGE_HEIGHT - y)} cm\n${ops}f Q`, page);
   }
 
+  /** Đặt logo ngân hàng (PNG base64 từ bank-brands.ts) vào ô vuông cạnh size. */
+  logo(png: string, x: number, y: number, size: number): void {
+    if (!this.logos.includes(png)) this.logos.push(png);
+    this.draw(`q ${num(size)} 0 0 ${num(size)} ${num(x)} ${num(PAGE_HEIGHT - y - size)} cm /logo${this.logos.indexOf(png)} Do Q`);
+  }
+
   rect(x: number, y: number, w: number, h: number, fill: string, radius = 0, page?: number): void {
     this.shapes([{ kind: 'rect', x, y, w, h, r: [radius, radius, radius, radius], color: fill }], 0, 0, 1, page);
   }
@@ -152,7 +161,8 @@ export class PdfDocument {
 
     const fontNames = Object.keys(PDF_FONTS) as FontName[];
     const FONT_BASE = 4;
-    const PAGE_BASE = FONT_BASE + fontNames.length * 5;
+    const LOGO_BASE = FONT_BASE + fontNames.length * 5;
+    const PAGE_BASE = LOGO_BASE + this.logos.length;
     push('%PDF-1.7\n');
     push(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a])); // Báo cho phần mềm khác biết đây là file nhị phân.
     object(1, '<</Type/Catalog/Pages 2 0 R/Lang(vi)/ViewerPreferences<</DisplayDocTitle true>>>>');
@@ -160,7 +170,21 @@ export class PdfDocument {
     object(3, `<</Title<feff${utf16(printable(title))}>/Producer(Chia Bill MCP)>>`);
     for (const [i, name] of fontNames.entries()) await this.writeFont(PDF_FONTS[name], FONT_BASE + i * 5, object, streamObject);
 
-    const resources = `<</Font<<${fontNames.map((name, i) => `/${name} ${FONT_BASE + i * 5} 0 R`).join('')}>>>>`;
+    for (const [i, png] of this.logos.entries()) {
+      // Dữ liệu PNG bảng màu dùng thẳng được trong PDF, không cần giải nén.
+      const { size, palette, data } = parseLogo(png);
+      const colors = Array.from(palette, (v) => v.toString(16).padStart(2, '0')).join('');
+      object(
+        LOGO_BASE + i,
+        `<</Type/XObject/Subtype/Image/Width ${size}/Height ${size}/BitsPerComponent 8/ColorSpace[/Indexed/DeviceRGB ${palette.length / 3 - 1}<${colors}>]` +
+          `/Filter/FlateDecode/DecodeParms<</Predictor 15/Colors 1/BitsPerComponent 8/Columns ${size}>>/Length ${data.length}>>`,
+        data,
+      );
+    }
+
+    const fontRefs = fontNames.map((name, i) => `/${name} ${FONT_BASE + i * 5} 0 R`).join('');
+    const logoRefs = this.logos.map((_, i) => `/logo${i} ${LOGO_BASE + i} 0 R`).join('');
+    const resources = `<</Font<<${fontRefs}>>/XObject<<${logoRefs}>>>>`;
     for (const [i, ops] of this.pages.entries()) {
       const id = PAGE_BASE + i * 2;
       object(id, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${PAGE_WIDTH} ${PAGE_HEIGHT}]/Resources${resources}/Contents ${id + 1} 0 R>>`);
