@@ -129,30 +129,28 @@ flowchart LR
   user([Người dùng])
 
   subgraph host [MCP Host]
-    agent["LLM Agent<br/>MCP Client"]
-    app["MCP App<br/>iframe sandbox"]
+    direction TB
+    agent["LLM Agent<br/>(MCP Client)"]
+    app["MCP App<br/>(iframe sandbox)"]
+    agent <-->|"tool result / model context"| app
   end
 
   subgraph server ["MCP Server (stateless)"]
     skill[Skill]
     tools[Tools]
     ui[UI Resource]
-    core[["Core logic"]]
+    core[[Core logic]]
   end
 
-  user -- "chat" --> agent
-  user -- "thao tác trực tiếp" --> app
-  agent -- "đọc quy trình" --> skill
-  agent -- "tool call" --> tools
-  tools -- "tool result" --> agent
-  ui -. "HTML" .-> app
-  agent -- "tool result (postMessage)" --> app
-  app -- "cập nhật model context" --> agent
+  user <-->|chat| agent
+  user <-->|thao tác| app
+  agent -->|đọc quy trình| skill
+  agent <-->|tool call| tools
+  app -.->|tải HTML| ui
   tools --> core
-  app -. "dùng chung" .-> core
 ```
 
-Host và server nói chuyện bằng JSON-RPC qua Streamable HTTP hoặc stdio. MCP App không gọi thẳng server mà luôn đi qua host.
+Host và server nói chuyện bằng JSON-RPC qua Streamable HTTP hoặc stdio. MCP App trao đổi với host qua `postMessage`, không gọi thẳng server, và dùng chung core logic để tính lại ngay khi người dùng sửa bill.
 
 Sửa code thì đọc [AGENTS.md](AGENTS.md), hướng dẫn dùng chung cho mọi agent lập trình.
 
