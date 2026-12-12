@@ -124,6 +124,28 @@ Server dùng hai extension chính thức của MCP, chung một lõi tính toán
 - **[MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview)**: `settle_bill` trả về bảng quyết toán tương tác (`ui://chia-bill/report.html`, code ở `src/ui/`). Người dùng sửa bill ngay trên bảng, bảng tính lại tại chỗ rồi báo bill mới cho agent. Client không hỗ trợ vẫn nhận kết quả dạng text.
 - **[Skills](https://modelcontextprotocol.io/extensions/skills/overview)**: `skills/chia-bill/SKILL.md` hướng dẫn agent quy trình chia bill, phục vụ tại `skill://chia-bill/SKILL.md`. Client không hỗ trợ dùng prompt `chia-bill` với cùng nội dung.
 
+```mermaid
+flowchart LR
+  subgraph host [Ứng dụng chat]
+    agent[Agent]
+    app["Bảng quyết toán<br/>src/ui"]
+  end
+  subgraph server [Chia Bill MCP]
+    tools["Tool<br/>src/server.ts"]
+    ui["ui://chia-bill/report.html"]
+    skill["skill://chia-bill/SKILL.md"]
+  end
+  domain["Lõi tính toán<br/>src/domain"]
+  agent -- "đọc quy trình" --> skill
+  agent -- "settle_bill" --> tools
+  tools -- "kết quả" --> app
+  ui -- "HTML" --> app
+  app -- "bill đã sửa" --> agent
+  app -- "export_pdf" --> tools
+  tools --- domain
+  app --- domain
+```
+
 Sửa code thì đọc [AGENTS.md](AGENTS.md), hướng dẫn dùng chung cho mọi agent lập trình.
 
 ## Tự deploy lên Cloudflare Workers
