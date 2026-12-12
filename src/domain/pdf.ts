@@ -83,7 +83,7 @@ export class PdfDocument {
   }
 
   /** Vẽ các hình, phóng theo scale rồi dời tới (x, y). Hình cùng màu liền nhau tô chung một lần. */
-  shapes(shapes: readonly Shape[], x = 0, y = 0, scale = 1): void {
+  shapes(shapes: readonly Shape[], x = 0, y = 0, scale = 1, page?: number): void {
     // Giữ toạ độ theo đơn vị của hình và để ma trận lo việc phóng, dời: số ngắn nên file nhẹ hơn nhiều.
     const px = (v: number) => String(Math.round(v * 100) / 100);
     const py = px;
@@ -118,11 +118,11 @@ export class PdfDocument {
         (h > tl + bl ? line(l, t + tl) : '') + curve(tl, l, t + tl * k, l + tl * k, t, l + tl, t) +
         'h\n';
     }
-    if (current) this.draw(`q ${num(scale)} 0 0 ${num(-scale)} ${num(x)} ${num(PAGE_HEIGHT - y)} cm\n${ops}f Q`);
+    if (current) this.draw(`q ${num(scale)} 0 0 ${num(-scale)} ${num(x)} ${num(PAGE_HEIGHT - y)} cm\n${ops}f Q`, page);
   }
 
-  rect(x: number, y: number, w: number, h: number, fill: string, radius = 0): void {
-    this.shapes([{ kind: 'rect', x, y, w, h, r: [radius, radius, radius, radius], color: fill }]);
+  rect(x: number, y: number, w: number, h: number, fill: string, radius = 0, page?: number): void {
+    this.shapes([{ kind: 'rect', x, y, w, h, r: [radius, radius, radius, radius], color: fill }], 0, 0, 1, page);
   }
 
   async save(title: string): Promise<Uint8Array> {
