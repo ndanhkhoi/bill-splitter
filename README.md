@@ -40,6 +40,11 @@ https://chiabill.khoinda.vn/mcp
 ```
 
 - **Claude (web, desktop, mobile)**: Settings > Connectors > Add custom connector, dán địa chỉ trên.
+- **ChatGPT (web)**: Plugins > dấu cộng > Add custom MCP server, dán địa chỉ, chọn No authentication. Cần gói Business, Enterprise hoặc Edu.
+- **Gemini (web)**: Settings > Connected Apps > Add a custom app, dán địa chỉ. Google hiện chỉ mở cho tài khoản cá nhân ở Mỹ, dùng tiếng Anh.
+- **Codex**: `codex mcp add chia-bill --url https://chiabill.khoinda.vn/mcp`
+- **Antigravity CLI**: `agy mcp add chia-bill https://chiabill.khoinda.vn/mcp`
+- **Antigravity IDE**: thêm `"chia-bill": { "serverUrl": "https://chiabill.khoinda.vn/mcp" }` vào `mcpServers` trong `mcp_config.json`.
 - **Claude Code**: `claude mcp add --transport http chia-bill https://chiabill.khoinda.vn/mcp`
 - **VS Code / Cursor / client khác**: thêm server kiểu `http` với địa chỉ trên.
 
@@ -71,7 +76,8 @@ Server không lưu gì, nên agent giữ bill trong cuộc trò chuyện và g�
 | `settle_bill` | Tính số dư từng người, chi tiết đã trả và phần phải chịu, danh sách chuyển khoản tối ưu, mã QR VietQR cho người cần trả. Có giao diện MCP App. |
 | `generate_qr` | Tạo ảnh QR chuyển khoản (PNG) từ payload của `settle_bill`, hoặc từ ngân hàng + số tài khoản + số tiền + nội dung. |
 | `list_banks` | Tra ngân hàng theo mã, tên hoặc BIN. Lấy từ API VietQR, cache 12 giờ, có danh sách dự phòng. |
-| `export_bill` | Nén bill thành mã chia sẻ để gửi bạn bè hoặc lưu lại. |
+| `export_pdf` | Tạo file PDF khổ A4 để gửi bạn bè: mã QR từng người, ai chuyển cho ai, các khoản chi, số dư. |
+| `export_bill` | Nén bill thành mã để mở lại và sửa tiếp bằng `import_bill`. |
 | `import_bill` | Mở bill từ mã chia sẻ, hoặc từ link chia sẻ của bản web Chia Bill cũ (`...?data=...`). |
 
 Ngoài ra có prompt `chia-bill` và skill `skill://chia-bill/SKILL.md` với cùng nội dung hướng dẫn, cho client chưa hỗ trợ Skills.
@@ -106,6 +112,10 @@ Ngoài ra có prompt `chia-bill` và skill `skill://chia-bill/SKILL.md` với c�
 Mã QR theo chuẩn NAPAS QR IBFTTA / EMVCo: dịch vụ `QRIBFTTA`, tiền tệ `704`, quốc gia `VN`, CRC16-CCITT. Nội dung chuyển khoản tự bỏ dấu và cắt còn 25 ký tự. Phần tạo payload port từ [vietnam-bank-qr-mcp](https://github.com/ndanhkhoi/vietnam-bank-qr-mcp) và được test khớp với bản gốc. Ảnh PNG tạo bằng code thuần, chạy được cả trên Node lẫn Cloudflare Workers.
 
 Cập nhật danh sách ngân hàng dự phòng: `npm run update:banks`.
+
+## PDF
+
+`export_pdf` tạo file PDF bằng code thuần, không gọi dịch vụ ngoài. Font [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) (giấy phép SIL OFL 1.1) được nhúng sẵn nên tiếng Việt hiển thị đúng trên mọi máy. Emoji trong tên bị bỏ, ký tự ngoài bảng Latin hiện thành "?".
 
 ## Tự deploy lên Cloudflare Workers
 

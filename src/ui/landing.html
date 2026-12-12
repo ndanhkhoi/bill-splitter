@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="{{origin}}/">
 <meta name="theme-color" content="#0064b5">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230064b5'/%3E%3Cpath d='M9 6h14v20l-3.5-2.5L16 26l-3.500-2.500L9 26z' fill='%23fff'/%3E%3Cpath d='M12 11h8M12 15h8M12 19h4' stroke='%230064b5' stroke-width='1.800'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,{{favicon}}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
@@ -56,7 +56,9 @@
 
   nav { display: flex; justify-content: space-between; align-items: center; min-height: 72px; }
   nav a { display: inline-flex; align-items: center; min-height: 44px; }
-  .brand { font: 700 var(--step-1)/1 var(--display); text-decoration: none; }
+  .brand { font: 700 var(--step-1)/1 var(--display); text-decoration: none; gap: var(--s3); }
+  .brand svg { width: 44px; height: 44px; transition: transform 240ms var(--ease); }
+  .brand:hover svg { transform: rotate(-6deg); }
 
   .hero { overflow: hidden; }
   .hero-grid { display: grid; gap: var(--s8); padding-block: var(--s6) var(--s9); }
@@ -102,11 +104,12 @@
   td:last-child { font-weight: 600; }
 
   .install { padding-bottom: var(--section); }
-  .ways { list-style: none; padding: 0; margin-top: var(--s7); }
+  .install h3 { font: 700 var(--step-1)/1.3 var(--display); margin-top: var(--s7); }
+  .ways { list-style: none; padding: 0; margin-top: var(--s4); }
   .ways li { display: grid; gap: var(--s3) var(--s6); padding-block: var(--s5); border-top: 1px solid var(--line); }
   .ways li > * { min-width: 0; }
-  .ways h3 { font: 600 var(--step-1)/1.4 var(--body); }
-  .ways p { color: var(--ink-2); font-size: var(--step--1); max-width: 34ch; }
+  .ways h4 { font: 600 var(--step-1)/1.4 var(--body); }
+  .ways p { color: var(--ink-2); font-size: var(--step--1); max-width: 40ch; }
   .ways code { font: 400 var(--step--1)/1.6 var(--mono); overflow-wrap: anywhere; }
   .ways button { justify-self: start; }
 
@@ -132,7 +135,7 @@
 <header class="on-table hero">
   <div class="wrap">
     <nav aria-label="Chính">
-      <a class="brand" href="/">Chia Bill</a>
+      <a class="brand" href="/">{{logo}}Chia Bill</a>
       <a href="https://github.com/ndanhkhoi/chia-bill-mcp">Mã nguồn</a>
     </nav>
     <div class="hero-grid">
@@ -166,19 +169,48 @@
   <section class="install" id="cai-dat">
     <div class="wrap">
       <h2>Thêm vào agent của bạn</h2>
+      <h3>Ứng dụng chat</h3>
       <ul class="ways">
         <li>
-          <div><h3>Claude</h3><p>Vào Settings, Connectors, Add custom connector rồi dán địa chỉ.</p></div>
+          <div><h4>Claude</h4><p>Settings, Connectors, Add custom connector, dán địa chỉ.</p></div>
           <code id="way-claude">{{origin}}/mcp</code>
           <button class="quiet" type="button" data-copy="way-claude" aria-label="Chép địa chỉ cho Claude">Chép</button>
         </li>
         <li>
-          <div><h3>Claude Code</h3><p>Chạy một lệnh trong terminal.</p></div>
+          <div><h4>ChatGPT</h4><p>Trên web: Plugins, dấu cộng, Add custom MCP server. Dán địa chỉ, chọn No authentication. Cần gói Business, Enterprise hoặc Edu.</p></div>
+          <code id="way-chatgpt">{{origin}}/mcp</code>
+          <button class="quiet" type="button" data-copy="way-chatgpt" aria-label="Chép địa chỉ cho ChatGPT">Chép</button>
+        </li>
+        <li>
+          <div><h4>Gemini</h4><p>Trên web: Settings, Connected Apps, Add a custom app, dán địa chỉ. Google mới mở cho tài khoản cá nhân ở Mỹ, dùng tiếng Anh.</p></div>
+          <code id="way-gemini">{{origin}}/mcp</code>
+          <button class="quiet" type="button" data-copy="way-gemini" aria-label="Chép địa chỉ cho Gemini">Chép</button>
+        </li>
+      </ul>
+      <h3>Agent lập trình</h3>
+      <ul class="ways">
+        <li>
+          <div><h4>Claude Code</h4><p>Chạy lệnh trong terminal.</p></div>
           <code id="way-code">claude mcp add --transport http chia-bill {{origin}}/mcp</code>
           <button class="quiet" type="button" data-copy="way-code" aria-label="Chép lệnh cho Claude Code">Chép</button>
         </li>
         <li>
-          <div><h3>Chạy trên máy</h3><p>Cho client dùng stdio. Cần Node.js 20 trở lên.</p></div>
+          <div><h4>Codex</h4><p>Chạy lệnh trong terminal.</p></div>
+          <code id="way-codex">codex mcp add chia-bill --url {{origin}}/mcp</code>
+          <button class="quiet" type="button" data-copy="way-codex" aria-label="Chép lệnh cho Codex">Chép</button>
+        </li>
+        <li>
+          <div><h4>Antigravity CLI</h4><p>Chạy lệnh trong terminal.</p></div>
+          <code id="way-agy">agy mcp add chia-bill {{origin}}/mcp</code>
+          <button class="quiet" type="button" data-copy="way-agy" aria-label="Chép lệnh cho Antigravity CLI">Chép</button>
+        </li>
+        <li>
+          <div><h4>Antigravity IDE</h4><p>Menu ba chấm ở khung agent, MCP Servers, Manage MCP Servers, View raw config. Thêm vào mcpServers.</p></div>
+          <code id="way-agy-ide">"chia-bill": { "serverUrl": "{{origin}}/mcp" }</code>
+          <button class="quiet" type="button" data-copy="way-agy-ide" aria-label="Chép cấu hình cho Antigravity IDE">Chép</button>
+        </li>
+        <li>
+          <div><h4>Client khác dùng stdio</h4><p>Chạy trên máy, cần Node.js 20 trở lên.</p></div>
           <code id="way-stdio">npx -y github:ndanhkhoi/chia-bill-mcp</code>
           <button class="quiet" type="button" data-copy="way-stdio" aria-label="Chép lệnh chạy trên máy">Chép</button>
         </li>
@@ -189,7 +221,7 @@
 <div class="on-table">
   <div class="wrap close">
     <h2>Bill ở lại trong cuộc trò chuyện của bạn</h2>
-    <p>Máy chủ tính xong là thôi, không lưu bill, không cần tài khoản, không thu phí. Muốn giữ hoặc gửi cho bạn bè, bảo agent xuất mã chia sẻ.</p>
+    <p>Máy chủ tính xong là thôi, không lưu bill, không cần tài khoản, không thu phí. Muốn gửi cho bạn bè, bảo agent xuất file PDF có sẵn mã QR của từng người.</p>
     <footer>
       <a href="https://github.com/ndanhkhoi/chia-bill-mcp#readme">Hướng dẫn đầy đủ</a>
       <a href="https://github.com/ndanhkhoi/chia-bill-mcp/issues">Báo lỗi</a>

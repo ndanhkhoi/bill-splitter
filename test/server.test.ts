@@ -34,7 +34,7 @@ const bill = {
 describe('MCP server', () => {
   it('liệt kê đủ tool, settle_bill gắn MCP App', async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['export_bill', 'generate_qr', 'import_bill', 'list_banks', 'settle_bill']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['export_bill', 'export_pdf', 'generate_qr', 'import_bill', 'list_banks', 'settle_bill']);
     const settle = tools.find((t) => t.name === 'settle_bill')!;
     expect((settle._meta as { ui?: { resourceUri?: string } }).ui?.resourceUri).toBe(REPORT_URI);
   });
@@ -67,6 +67,16 @@ describe('MCP server', () => {
     const back = (imported.structuredContent as { bill: { people: string[] } }).bill;
     expect(back.people).toEqual(bill.people);
     const bad = await client.callTool({ name: 'import_bill', arguments: { code: 'abc' } });
+    expect(bad.isError).toBe(true);
+  });
+
+  it('export_pdf trả file PDF, lỗi dữ liệu báo dạng isError', async () => {
+    const result = await client.callTool({ name: 'export_pdf', arguments: { bill } });
+    expect(result.isError).toBeFalsy();
+    const file = (result.content as Array<{ type: string; resource?: { uri: string; mimeType: string; blob: string } }>).find((c) => c.type === 'resource')!.resource!;
+    expect(file).toMatchObject({ uri: 'file:///chia-bill-da-lat.pdf', mimeType: 'application/pdf' });
+    expect(Buffer.from(file.blob, 'base64').subarray(0, 5).toString()).toBe('%PDF-');
+    const bad = await client.callTool({ name: 'export_pdf', arguments: { bill: { ...bill, people: ['An'] } } });
     expect(bad.isError).toBe(true);
   });
 

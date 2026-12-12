@@ -103,17 +103,3 @@ export function qrMatrix(payload: string): boolean[][] {
   const size = qr.getModuleCount();
   return Array.from({ length: size }, (_, r) => Array.from({ length: size }, (_, c) => qr.isDark(r, c)));
 }
-
-/** Ảnh QR dạng SVG, có viền trắng 4 ô theo chuẩn. */
-export function qrSvg(payload: string, { margin = 4, moduleSize = 8 } = {}): string {
-  const matrix = qrMatrix(payload);
-  const size = matrix.length + margin * 2;
-  let path = '';
-  matrix.forEach((row, r) =>
-    row.forEach((dark, c) => {
-      if (dark) path += `M${c + margin} ${r + margin}h1v1h-1z`;
-    }),
-  );
-  const px = size * moduleSize;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${px}" height="${px}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
-}

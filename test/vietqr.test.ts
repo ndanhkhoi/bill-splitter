@@ -3,7 +3,8 @@ import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { BankDirectory, parseVietQrBanks, resolveBank, searchBanks, offlineBanks } from '../src/domain/banks.js';
 import { qrPng } from '../src/domain/png.js';
-import { buildVietQrPayload, crc16, qrSvg, sanitizeContent } from '../src/domain/vietqr.js';
+import { qrSvg } from '../src/domain/qr-art.js';
+import { buildVietQrPayload, crc16, sanitizeContent } from '../src/domain/vietqr.js';
 
 // Kết quả tham chiếu sinh từ qr_generator.py của vietnam-bank-qr-mcp.
 const REFERENCE = [
