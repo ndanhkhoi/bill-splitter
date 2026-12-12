@@ -36,11 +36,11 @@ kèm mã QR cho Chi và Bình.
 Thêm MCP server với địa chỉ:
 
 ```
-https://<địa-chỉ-worker>/mcp
+https://chia-bill-mcp.khoiii.workers.dev/mcp
 ```
 
 - **Claude (web, desktop, mobile)**: Settings > Connectors > Add custom connector, dán địa chỉ trên.
-- **Claude Code**: `claude mcp add --transport http chia-bill https://<địa-chỉ-worker>/mcp`
+- **Claude Code**: `claude mcp add --transport http chia-bill https://chia-bill-mcp.khoiii.workers.dev/mcp`
 - **VS Code / Cursor / client khác**: thêm server kiểu `http` với địa chỉ trên.
 
 Bản public giới hạn 120 request mỗi phút cho mỗi IP để chống lạm dụng.
@@ -54,13 +54,13 @@ Cần Node.js 20 trở lên.
   "mcpServers": {
     "chia-bill": {
       "command": "npx",
-      "args": ["-y", "github:ndanhkhoi/bill-splitter"]
+      "args": ["-y", "github:ndanhkhoi/chia-bill-mcp"]
     }
   }
 }
 ```
 
-Hoặc với Claude Code: `claude mcp add chia-bill -- npx -y github:ndanhkhoi/bill-splitter`
+Hoặc với Claude Code: `claude mcp add chia-bill -- npx -y github:ndanhkhoi/chia-bill-mcp`
 
 ## Tool
 
