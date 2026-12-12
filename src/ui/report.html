@@ -335,16 +335,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius);
   }
-  .transfer-flow {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    flex: 1;
-    flex-wrap: wrap;
-  }
   .who { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
-  .flow-arrow { color: var(--subtle); display: inline-flex; flex: none; }
   .flow-arrow svg { width: 16px; height: 16px; }
   .transfer-right { display: flex; align-items: center; gap: 10px; flex: none; }
   .transfers .amount { font-size: 16px; font-weight: 700; color: var(--text); }
@@ -529,8 +520,8 @@
   .transfers li.more { padding: 0; }
   .more-button { width: 100%; min-height: 44px; border: 0; background: transparent; color: var(--accent); }
   .chips .more-button { width: auto; border-radius: 22px; }
-  .payout { display: grid; gap: 8px; justify-items: start; padding: 14px; background: var(--accent-soft); border-radius: 12px; font-size: 14px; }
-  .payout .lines { width: 100%; }
+  .required { padding: 14px; background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: var(--radius); }
+  .required .chips { margin-top: 10px; }
   .bulk { display: flex; gap: 8px; flex: 1 0 100%; }
   .bulk button { color: var(--accent); }
   fieldset { border: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -647,8 +638,6 @@
     .top { padding: 14px; }
     .sum-total strong { font-size: 24px; }
     button, .ghost, .qr-jump, .person-detail button, .tabs button, .chip, .check { min-height: 44px; }
-    .transfers li { flex-direction: column; align-items: stretch; gap: 10px; }
-    .transfer-right { justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--border); }
     .people summary { flex-wrap: wrap; row-gap: 8px; }
     .person-meta { width: 100%; justify-content: space-between; padding-left: 42px; }
     .person-detail { padding-left: 14px; }

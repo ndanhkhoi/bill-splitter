@@ -19,6 +19,7 @@ export const REPORT_URI = 'ui://chia-bill/report.html';
 const INSTRUCTIONS = `Chia Bill: chia tiền bill nhóm cho người Việt.
 Server không lưu dữ liệu. Bạn giữ bill (tên bill, danh sách người, các khoản chi, tài khoản ngân hàng tùy chọn) trong cuộc trò chuyện và gửi nguyên bill mỗi lần gọi settle_bill.
 Gọi người bằng tên. Số tiền ghi nguyên như người dùng nói ("450k", "1tr2"). participants bỏ trống nghĩa là chia đều cho tất cả.
+Mỗi bill bắt buộc có người đại diện thu (collector): mọi người chuyển cho người này, rồi người này chuyển lại. Chưa biết thì hỏi người dùng trước khi gọi settle_bill, không tự chọn.
 Hướng dẫn đầy đủ: skill chia-bill (skill://chia-bill/SKILL.md) hoặc prompt chia-bill.`;
 
 const amountSchema = z
@@ -49,14 +50,17 @@ const billSchema = z
         bank: z.string().max(60).describe('Mã ngân hàng (VCB, TCB, MB, ...) hoặc tên (Vietcombank). Xem list_banks.'),
         accountNumber: z.string().max(40).describe('Số tài khoản nhận tiền.'),
         accountName: z.string().max(100).optional().describe('Tên chủ tài khoản (tùy chọn).'),
-        owner: z
-          .string()
-          .max(200)
-          .optional()
-          .describe('Tên người trong people sở hữu tài khoản này. Nên điền: server dùng để không tạo QR cho chính người đó và tính tiền họ phải chuyển tiếp.'),
       })
       .optional()
-      .describe('Tài khoản của người đứng ra thu tiền. Có thì mỗi người cần trả sẽ có mã QR riêng.'),
+      .describe('Tài khoản của người đại diện thu (collector). Có thì mỗi người cần trả sẽ có mã QR riêng.'),
+    collector: z
+      .string()
+      .max(200)
+      .optional()
+      .describe(
+        'Bắt buộc khi đã có khoản chi. Tên người đại diện thu tiền của cả nhóm rồi chuyển lại cho ai cần nhận, phải có trong people. ' +
+          'Người dùng cho tài khoản nhận tiền của ai thì đó là người này. Chưa biết thì hỏi người dùng, không tự chọn.',
+      ),
   })
   .describe('Toàn bộ bill. Server không lưu nên mỗi lần gọi phải gửi đủ.');
 
@@ -115,7 +119,7 @@ export async function createChiaBillServer(options: ChiaBillServerOptions = {}):
     {
       title: 'Tính chia bill',
       description:
-        'Tính ai trả bao nhiêu, ai nhận lại bao nhiêu và danh sách chuyển khoản ít lần nhất. ' +
+        'Tính ai trả bao nhiêu, ai nhận lại bao nhiêu và các lần chuyển khoản: một người đại diện thu rồi chuyển lại cho ai cần nhận. ' +
         'Trả về chi tiết từng người và mã QR chuyển khoản cho người cần trả (nếu bill có tài khoản ngân hàng). ' +
         'Gửi toàn bộ bill mỗi lần gọi; gọi lại sau mỗi lần sửa bill. ' +
         'Client hỗ trợ MCP Apps sẽ hiện bảng để người dùng tự sửa bill; muốn để người dùng tự nhập thì gọi với expenses rỗng.',
@@ -289,9 +293,10 @@ export async function createChiaBillServer(options: ChiaBillServerOptions = {}):
       if (!decoded) return errorResult(new Error('Mã chia sẻ không hợp lệ hoặc đã bị cắt mất một phần.'));
       const bill = toBillInput(decoded);
       const skipped = decoded.expenses.filter((e) => e.participantIds.length === 0).map((e) => `"${e.name}"`);
-      const note = skipped.length
-        ? [{ type: 'text' as const, text: `Đã bỏ khoản không có ai chia: ${skipped.join(', ')}. Hỏi người dùng nếu cần thêm lại.` }]
-        : [];
+      const note = [
+        ...(skipped.length ? [`Đã bỏ khoản không có ai chia: ${skipped.join(', ')}. Hỏi người dùng nếu cần thêm lại.`] : []),
+        ...(bill.collector ? [] : ['Bill này chưa có người đại diện thu (collector). Hỏi người dùng rồi điền trước khi gọi settle_bill.']),
+      ].map((text) => ({ type: 'text' as const, text }));
       return {
         content: [{ type: 'text' as const, text: JSON.stringify(bill, null, 2) }, ...note],
         structuredContent: { bill: bill as unknown as Record<string, unknown> },

@@ -59,8 +59,8 @@ describe('calculateSettlement', () => {
     ],
   };
 
-  it('tính số dư và chuyển khoản tối ưu', () => {
-    const result = calculateSettlement(bill);
+  it('mọi người chuyển cho người đại diện, mỗi người đúng một lần', () => {
+    const result = calculateSettlement({ ...bill, collectorId: 'a' });
     expect(result.total).toBe('400000');
     const byName = Object.fromEntries(result.settlements.map((s) => [s.personName, s.amountOwed]));
     expect(byName).toEqual({ An: '200000', Bình: '-50000', Chi: '-150000' });
@@ -69,6 +69,13 @@ describe('calculateSettlement', () => {
     expect(result.transactions).toEqual([
       { from: 'Chi', to: 'An', amount: '150000' },
       { from: 'Bình', to: 'An', amount: '50000' },
+    ]);
+  });
+
+  it('người đại diện được chỉ định thu đủ rồi chuyển lại', () => {
+    expect(calculateSettlement({ ...bill, collectorId: 'b' }).transactions).toEqual([
+      { from: 'Chi', to: 'Bình', amount: '150000' },
+      { from: 'Bình', to: 'An', amount: '200000' },
     ]);
   });
 
@@ -92,7 +99,11 @@ describe('calculateSettlement', () => {
         // Xen lẫn số tiền rất nhỏ, nơi đồng lẻ ảnh hưởng nhiều nhất.
         return { name: `E${i}`, amount: 1 + random(round % 3 ? 5_000_000 : 5), payer: people[random(people.length)], participants: sharers };
       });
-      const report = buildReport(normalizeBill({ name: 'x', people, expenses }));
+      const report = buildReport(normalizeBill({ name: 'x', people, expenses, collector: people[random(people.length)] }));
+      // Trừ người đại diện, mỗi người xuất hiện tối đa một lần.
+      const others = report.transactions.map((t) => (t.to === report.collector ? t.from : t.to));
+      expect(new Set(others).size).toBe(others.length);
+      expect(others).not.toContain(report.collector);
       const moved = new Map(people.map((p) => [p, 0]));
       for (const t of report.transactions) {
         expect(Number(t.amount)).toBeGreaterThan(0);
@@ -119,6 +130,7 @@ const sample: BillInput = {
     { name: 'Lẩu', amount: '450k', payer: 'Binh', participants: ['An', 'bình'] },
   ],
   bank: { bank: 'vietcombank', accountNumber: '0123 456 789', accountName: 'NGUYEN VAN AN' },
+  collector: 'an',
 };
 
 describe('normalizeBill', () => {
@@ -169,7 +181,7 @@ describe('buildReport', () => {
     expect(report.people[0].status).toBe('pay');
   });
 
-  // Sau khi sửa tiền khách sạn, An từ người được nhận thành người phải trả, nhưng tài khoản nhận vẫn là của An.
+  // Sau khi sửa tiền khách sạn, An từ người được nhận thành người phải trả, nhưng vẫn là người đại diện thu.
   const reversed: BillInput = {
     name: 'Đà Lạt',
     people: ['An', 'Bình', 'Chi'],
@@ -177,30 +189,34 @@ describe('buildReport', () => {
       { name: 'Khách sạn', amount: '240k', payer: 'An' },
       { name: 'Lẩu', amount: '450k', payer: 'Bình', participants: ['An', 'Bình'] },
     ],
-    bank: { bank: 'VCB', accountNumber: '0123456789', owner: 'An' },
+    bank: { bank: 'VCB', accountNumber: '0123456789' },
+    collector: 'An',
   };
 
-  it('chủ tài khoản phải trả tiền: không có QR cho chính mình, biết phải chuyển tiếp bao nhiêu', () => {
+  it('người đại diện cũng phải trả tiền: không có QR cho chính mình, góp phần mình khi chuyển lại', () => {
     const report = buildReport(normalizeBill(reversed));
     expect(report.people.filter((p) => p.qr).map((p) => [p.name, p.qr!.amount])).toEqual([['Chi', '80000']]);
-    expect(report.payouts).toEqual([{ to: 'Bình', amount: '145000' }]);
-    expect(report.warnings.join()).toContain('Đổi sang tài khoản của Bình');
-    expect(formatReport(report)).toContain('An chuyển tiếp cho:\n- Bình: 145.000₫');
-  });
-
-  it('đổi sang tài khoản của người được nhận thì mọi người chuyển thẳng', () => {
-    const report = buildReport(normalizeBill({ ...reversed, bank: { ...reversed.bank!, owner: 'Bình' } }));
-    expect(report.people.filter((p) => p.qr).map((p) => p.name).sort()).toEqual(['An', 'Chi']);
-    expect(report.payouts).toBeUndefined();
+    expect(report.transactions).toEqual([
+      { from: 'Chi', to: 'An', amount: '80000' },
+      { from: 'An', to: 'Bình', amount: '145000' },
+    ]);
     expect(report.warnings).toEqual([]);
+    expect(formatReport(report)).toContain('Bước 1, chuyển cho An:\n- Chi: 80.000₫\nBước 2, nhận đủ rồi An chuyển lại cho:\n- Bình: 145.000₫');
   });
 
-  it('không rõ chủ tài khoản thì nhắc, tên lạ thì báo lỗi, khớp nhiều người thì không đoán', () => {
-    const { owner: _, ...bank } = reversed.bank!;
-    expect(buildReport(normalizeBill({ ...reversed, bank })).warnings.join()).toContain('Chưa rõ tài khoản');
-    expect(() => normalizeBill({ ...reversed, bank: { ...bank, owner: 'Dũng' } })).toThrow('Dũng');
-    const twoMatches = { ...reversed, people: ['An', 'Văn An', 'Bình', 'Chi'], bank: { ...bank, accountName: 'NGUYEN VAN AN' } };
-    expect(normalizeBill(twoMatches).bill.accountOwnerId).toBeUndefined();
+  it('số tiền trên mã QR luôn bằng số tiền chuyển cho người đại diện', () => {
+    const report = buildReport(normalizeBill({ ...sample, collector: 'Chi' }));
+    const incoming = report.transactions.filter((t) => t.to === 'Chi').map((t) => [t.from, t.amount]);
+    expect(report.people.filter((p) => p.qr).map((p) => [p.name, p.qr!.amount])).toEqual(incoming);
+  });
+
+  it('bắt buộc có người đại diện thu khi đã có khoản chi, không tự đoán thay người dùng', () => {
+    const { collector: _, ...bill } = reversed;
+    expect(() => normalizeBill(bill)).toThrow('Thiếu người đại diện thu');
+    expect(() => normalizeBill({ ...bill, collector: ' ', bank: { ...bill.bank!, accountName: 'NGUYEN VAN AN' } })).toThrow('Thiếu người đại diện thu');
+    expect(() => normalizeBill({ ...bill, collector: 'Dũng' })).toThrow('Dũng');
+    // Bill trống để người dùng tự nhập trên bảng: bảng sẽ hỏi người đại diện trước khi cho thêm khoản chi.
+    expect(normalizeBill({ ...bill, expenses: [] }).bill.collectorId).toBeUndefined();
   });
 
   it('mô tả ngắn người cùng chia khi nhóm đông', () => {
@@ -228,7 +244,8 @@ describe('share', () => {
         { name: 'Khách sạn', amount: '1200000', payer: 'An' },
         { name: 'Lẩu', amount: '450000', payer: 'Bình', participants: ['An', 'Bình'] },
       ],
-      bank: { bank: 'VCB', accountNumber: '0123456789', accountName: 'NGUYEN VAN AN', owner: 'An' },
+      bank: { bank: 'VCB', accountNumber: '0123456789', accountName: 'NGUYEN VAN AN' },
+      collector: 'An',
     });
   });
 
@@ -246,7 +263,8 @@ describe('share', () => {
     const url = `https://bill-shared.ndanhkhoi.name.vn/?data=${encodeURIComponent(encodeBill(legacy))}`;
     const input = toBillInput(decodeBill(url)!);
     expect(input.expenses[0]).toEqual({ name: 'Ăn', amount: '200000', payer: 'An' });
-    expect(buildReport(normalizeBill(input)).transactions).toEqual([{ from: 'Bình', to: 'An', amount: '100000' }]);
+    expect(input.collector).toBeUndefined();
+    expect(buildReport(normalizeBill({ ...input, collector: 'An' })).transactions).toEqual([{ from: 'Bình', to: 'An', amount: '100000' }]);
   });
 
   it('mã hỏng trả về null', () => {

@@ -22,9 +22,12 @@ export interface BillInput {
     bank: string;
     accountNumber: string;
     accountName?: string;
-    /** Tên người trong nhóm sở hữu tài khoản này. Bỏ trống thì đoán từ accountName nếu khớp đúng một người. */
-    owner?: string;
   };
+  /**
+   * Tên người đại diện thu tiền rồi chuyển lại cho ai cần nhận. Tài khoản ở `bank` là của người này.
+   * Bắt buộc khi đã có khoản chi. Không có giá trị mặc định: đây là quyết định của người dùng.
+   */
+  collector?: string;
 }
 
 export const LIMITS = {
@@ -49,14 +52,6 @@ export function nameKey(name: string): string {
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
-}
-
-/** "NGUYEN VAN AN" khớp với "Nguyễn Văn An", "Văn An" hoặc "An". Khớp nhiều người thì không đoán. */
-function guessOwner(people: Bill['people'], accountName?: string): string | undefined {
-  const account = nameKey(accountName ?? '');
-  if (!account) return undefined;
-  const matches = people.filter((p) => ` ${account}`.endsWith(` ${nameKey(p.name)}`));
-  return matches.length === 1 ? matches[0].id : undefined;
 }
 
 export interface NormalizedBill {
@@ -132,23 +127,26 @@ export function normalizeBill(input: BillInput, banks: readonly Bank[] = offline
     }
   });
 
-  let bankFields: Pick<Bill, 'bankCode' | 'accountNumber' | 'accountName' | 'accountOwnerId'> = {};
+  let bankFields: Pick<Bill, 'bankCode' | 'accountNumber' | 'accountName'> = {};
   let bank: Bank | undefined;
   if (input.bank) {
     bank = resolveBank(banks, input.bank.bank ?? '');
     const accountNumber = (input.bank.accountNumber ?? '').replace(/[\s.-]+/g, '');
     if (!bank) problems.push(`Không nhận ra ngân hàng "${input.bank.bank}". Dùng tool list_banks để tra mã.`);
     if (!/^[0-9A-Za-z]{4,19}$/.test(accountNumber)) problems.push(`Số tài khoản "${input.bank.accountNumber}" không hợp lệ.`);
-    const ownerRef = input.bank.owner?.trim();
-    const ownerId = ownerRef ? resolve(ownerRef, 'Chủ tài khoản nhận tiền') : guessOwner(people, input.bank.accountName);
     if (bank) {
       bankFields = {
         bankCode: bank.code,
         accountNumber,
         accountName: input.bank.accountName?.trim() || undefined,
-        ...(ownerId ? { accountOwnerId: ownerId } : {}),
       };
     }
+  }
+
+  const collectorRef = input.collector?.trim();
+  const collectorId = collectorRef ? resolve(collectorRef, 'Người đại diện thu') : undefined;
+  if (!collectorRef && input.expenses.length > 0) {
+    problems.push('Thiếu người đại diện thu (collector). Hỏi người dùng ai sẽ thu tiền của cả nhóm rồi chuyển lại cho người cần nhận, không tự chọn thay.');
   }
 
   if (problems.length > 0) throw new BillValidationError(problems);
@@ -161,6 +159,7 @@ export function normalizeBill(input: BillInput, banks: readonly Bank[] = offline
       people,
       expenses,
       ...bankFields,
+      ...(collectorId ? { collectorId } : {}),
     },
     ...(bank ? { bank } : {}),
     warnings,
@@ -192,9 +191,10 @@ export function toBillInput(bill: Bill): BillInput {
       bank: bill.bankCode,
       accountNumber: bill.accountNumber,
       ...(bill.accountName ? { accountName: bill.accountName } : {}),
-      ...(bill.accountOwnerId && nameOf.has(bill.accountOwnerId) ? { owner: nameOf.get(bill.accountOwnerId) } : {}),
     };
   }
+  const collector = bill.collectorId && nameOf.get(bill.collectorId);
+  if (collector) input.collector = collector;
   return input;
 }
 

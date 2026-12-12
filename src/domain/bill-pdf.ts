@@ -123,6 +123,10 @@ export async function billPdf(normalized: NormalizedBill, now = new Date()): Pro
     y += 18;
   };
 
+  const collector = report.collector && printable(report.collector);
+  const incoming = report.transactions.filter((t) => t.to === report.collector);
+  const outgoing = report.transactions.filter((t) => t.from === report.collector);
+
   // Thẻ QR của từng người
   const payers = report.people.filter((p) => p.qr);
   if (report.bank && payers.length > 0) {
@@ -131,11 +135,11 @@ export async function billPdf(normalized: NormalizedBill, now = new Date()): Pro
     const qrSize = 116;
     const cardHeight = 40 + 10 + qrSize + 10 + 18;
     const { shortName, accountNumber, accountName } = report.bank;
-    const bankLabel = `${shortName} · ${accountNumber}${accountName ? ` · ${accountName}` : ''}${report.bank.owner ? ` (của ${report.bank.owner})` : ''}`;
+    const bankLabel = `${shortName} · ${accountNumber}${accountName ? ` · ${accountName}` : ''}${collector ? ` (của ${collector})` : ''}`;
     const bankLines = wrapText(bankLabel, 'bold', 9.5, CONTENT - 140, 2);
     const barHeight = Math.max(24, bankLines.length * LEADING + 10);
 
-    heading('Quét mã để trả phần của mình', barHeight + 10 + cardHeight);
+    heading(`${outgoing.length > 0 ? 'Bước 1: quét mã' : 'Quét mã'} chuyển cho ${collector}`, barHeight + 10 + cardHeight);
     doc.rect(MARGIN, y, CONTENT, barHeight, SURFACE, 6);
     doc.text('Tài khoản nhận', MARGIN + 10, y + 15, { size: 8.5, color: MUTED });
     bankLines.forEach((line, i) => doc.text(line, MARGIN + 82, y + 15 + i * LEADING, { font: 'bold', size: 9.5, color: INK }));
@@ -165,31 +169,27 @@ export async function billPdf(normalized: NormalizedBill, now = new Date()): Pro
     y += 10;
   }
 
-  if (report.bank?.owner && report.payouts) {
-    heading(`Nhận đủ tiền, ${printable(report.bank.owner)} chuyển tiếp`, 46);
-    table(
-      [
-        { title: 'Người nhận', x: MARGIN + 8, width: 300 },
-        { title: 'Số tiền', x: RIGHT - 8, width: 120, align: 'right' },
-      ],
-      report.payouts.map((p) => [{ text: p.to, font: 'bold' }, { text: formatCurrency(p.amount), font: 'bold', color: BLUE }]),
-    );
-  }
-
-  // Chuyển khoản
-  heading(payers.length > 0 ? 'Hoặc chuyển thẳng cho nhau' : 'Ai chuyển cho ai', 46);
+  // Chuyển khoản qua người đại diện. Đã có thẻ QR thì không lặp lại danh sách người chuyển.
   if (report.transactions.length === 0) {
+    heading('Ai chuyển cho ai', 46);
     doc.text('Không ai cần chuyển cho ai.', MARGIN, y + 4, { size: 9.5, color: MUTED });
     y += 26;
-  } else {
+  }
+  const transfers = (title: string, person: string, rows: Array<{ name: string; amount: string }>, amountColor: string) => {
+    heading(title, 46);
     table(
       [
-        { title: 'Người chuyển', x: MARGIN + 8, width: 180 },
-        { title: 'Người nhận', x: MARGIN + 206, width: 180 },
+        { title: person, x: MARGIN + 8, width: 300 },
         { title: 'Số tiền', x: RIGHT - 8, width: 120, align: 'right' },
       ],
-      report.transactions.map((t) => [{ text: t.from, font: 'bold' }, { text: t.to }, { text: formatCurrency(t.amount), font: 'bold', color: RED }]),
+      rows.map((t) => [{ text: t.name, font: 'bold' }, { text: formatCurrency(t.amount), font: 'bold', color: amountColor }]),
     );
+  };
+  if (incoming.length > 0 && payers.length === 0) {
+    transfers(`${outgoing.length > 0 ? 'Bước 1: chuyển' : 'Chuyển'} cho ${collector}`, 'Người chuyển', incoming.map((t) => ({ name: t.from, amount: t.amount })), RED);
+  }
+  if (outgoing.length > 0) {
+    transfers(`${incoming.length > 0 ? `Bước 2: nhận đủ, ${collector}` : collector} chuyển lại cho`, 'Người nhận', outgoing.map((t) => ({ name: t.to, amount: t.amount })), GREEN);
   }
 
   // Khoản chi

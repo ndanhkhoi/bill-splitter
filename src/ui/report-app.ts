@@ -26,8 +26,6 @@ let formError = '';
 let notice = '';
 let undo: BillInput | undefined;
 let qrName = '';
-/** Người được chọn sẵn khi mở form đổi sang tài khoản của họ. */
-let bankOwner: string | undefined;
 let sync: 'idle' | 'sending' | 'done' | 'manual' | 'failed' | 'asked' = 'idle';
 let asking = false;
 /** Bill agent đã xem lần gần nhất, để biết người dùng sửa những gì từ đó. */
@@ -52,7 +50,6 @@ const svg = (paths: string, cls = '') =>
 const ICON = {
   pencil: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>'),
   download: svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'),
-  arrow: svg('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>'),
   chevron: svg('<path d="m6 9 6 6 6-6"/>', 'chev'),
   plus: svg('<path d="M12 5v14"/><path d="M5 12h14"/>'),
   qr: svg('<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>'),
@@ -69,17 +66,27 @@ function limited(key: string, items: string[], limit: number, wrap = (button: st
   return items.slice(0, limit).join('') + wrap(`<button class="more-button" data-action="expand" data-key="${key}">Xem tất cả ${items.length}</button>`);
 }
 
-/** Chủ tài khoản thu hộ phải chuyển tiếp cho ai, và lời nhắc khi nên đổi tài khoản. */
-function payoutNote(): string {
-  const owner = report.bank?.owner;
-  if (!owner || !report.payouts) return '';
-  const only = report.people.filter((p) => p.status === 'receive').length === 1 ? report.payouts[0].to : undefined;
-  return `<div class="payout">
-    <p>Thu qua mã QR thì tiền vào tài khoản của <b>${esc(owner)}</b>. Nhận đủ, ${esc(owner)} chuyển tiếp cho:</p>
-    <ul class="lines">${report.payouts.map((p) => `<li><span>${esc(p.to)}</span><span class="line-val">${money(p.amount)}</span></li>`).join('')}</ul>
-    ${only && bill ? `<p class="hint">Chỉ ${esc(only)} được nhận lại tiền, dùng tài khoản của ${esc(only)} thì mọi người chuyển thẳng.</p>
-    <button class="secondary" data-action="use-account" data-name="${esc(only)}">${ICON.bank}<span>Dùng tài khoản của ${esc(only)}</span></button>` : ''}
-  </div>`;
+/** Bill bắt buộc có người đại diện thu. Chưa có thì hỏi ngay trên đầu mọi tab. */
+function collectorPrompt(): string {
+  if (!bill || bill.collector || !bill.people.length || editing?.kind === 'bank') return '';
+  return `<section class="required" role="group" aria-labelledby="ask-collector"><h2 id="ask-collector">Ai đại diện thu tiền? (bắt buộc)</h2>
+    <p class="hint">Mọi người chuyển cho người này, rồi người này chuyển lại cho ai cần nhận. Chọn xong mới thêm được khoản chi.</p>
+    <div class="chips">${bill.people.map((p) => `<button class="chip" data-action="choose-collector" data-name="${esc(p)}">${avatar(p)}<span>${esc(p)}</span></button>`).join('')}</div></section>`;
+}
+
+/** Một nhóm chuyển khoản cùng chiều: cùng chuyển cho người đại diện, hoặc người đại diện chuyển lại. */
+function transferList(key: string, rows: Array<{ name: string; amount: string }>): string {
+  const payers = new Set(report.people.filter((p) => p.qr).map((p) => p.name));
+  const items = rows.map(
+    ({ name, amount }) => `<li>
+      <span class="who">${avatar(name)}<b>${esc(name)}</b></span>
+      <span class="transfer-right">
+        <span class="amount">${money(amount)}</span>
+        ${key === 'incoming' && payers.has(name) ? `<button class="qr-jump" data-action="show-qr" data-name="${esc(name)}" aria-label="Mở mã QR của ${esc(name)}">${ICON.qr}<span>QR</span></button>` : ''}
+      </span>
+    </li>`,
+  );
+  return `<ul class="transfers">${limited(key, items, 8)}</ul>`;
 }
 
 const HUES = [250, 25, 150, 305, 70, 200, 345, 110];
@@ -153,32 +160,21 @@ function noticeBar(): string {
 }
 
 function resultPanel(): string {
-  // Mã QR luôn chuyển toàn bộ số dư vào tài khoản của bill. Chỉ gắn nó vào dòng chuyển khoản khi cả nhóm
-  // cùng chuyển cho một người, nếu không mã sẽ khác người nhận hoặc số tiền ghi trên dòng đó.
-  const receivers = new Set(report.transactions.map((t) => t.to));
-  const owner = report.bank?.owner;
-  const oneReceiver = receivers.size === 1 && (!owner || receivers.has(owner));
-  const payers = new Set(report.people.filter((p) => p.qr).map((p) => p.name));
+  const collector = report.collector ?? '';
+  const incoming = report.transactions.filter((t) => t.to === collector).map((t) => ({ name: t.from, amount: t.amount }));
+  const outgoing = report.transactions.filter((t) => t.from === collector).map((t) => ({ name: t.to, amount: t.amount }));
+  const both = incoming.length > 0 && outgoing.length > 0;
   const transfers = report.transactions.length
-    ? `<ul class="transfers">${limited('transfers', report.transactions
-        .map((t) => {
-          const hasQr = oneReceiver && payers.has(t.from);
-          return `<li>
-            <span class="transfer-flow">
-              <span class="who">${avatar(t.from)}<b>${esc(t.from)}</b></span>
-              <span class="flow-arrow" role="img" aria-label="chuyển cho">${ICON.arrow}</span>
-              <span class="who">${avatar(t.to)}<b>${esc(t.to)}</b></span>
-            </span>
-            <span class="transfer-right">
-              <span class="amount">${money(t.amount)}</span>
-              ${hasQr ? `<button class="qr-jump" data-action="show-qr" data-name="${esc(t.from)}" aria-label="Mở mã QR của ${esc(t.from)}">${ICON.qr}<span>QR</span></button>` : ''}
-            </span>
-          </li>`;
-        }), 8)}</ul>`
+    ? `<div class="account">
+        <span class="account-meta">${avatar(collector)}<span><b>${esc(collector)} đại diện thu</b><small>Thu tiền rồi chuyển lại cho ai cần nhận</small></span></span>
+        ${bill ? `<button class="secondary" data-action="edit-bank">${ICON.pencil}<span>Đổi người thu</span></button>` : ''}
+      </div>
+      ${incoming.length ? `<section><h2>${both ? 'Bước 1: chuyển' : 'Chuyển'} cho ${esc(collector)}</h2>${transferList('incoming', incoming)}</section>` : ''}
+      ${outgoing.length ? `<section><h2>${both ? `Bước 2: nhận đủ, ${esc(collector)}` : esc(collector)} chuyển lại cho</h2>${transferList('outgoing', outgoing)}</section>` : ''}`
     : `<div class="empty">
         <span class="empty-icon">${ICON.check}</span>
         <p>${report.expenseCount ? 'Mọi người đã cân bằng, không ai cần chuyển thêm.' : 'Chưa có khoản chi nào trong bill này.'}</p>
-        ${bill && !report.expenseCount ? `<button class="primary" data-action="new-expense">${ICON.plus}<span>Thêm khoản chi</span></button>` : ''}
+        ${bill && !report.expenseCount && (bill.collector || !bill.people.length) ? `<button class="primary" data-action="new-expense">${ICON.plus}<span>Thêm khoản chi</span></button>` : ''}
       </div>`;
 
   const value = (p: PersonReport) => Math.abs(Number(p.balance));
@@ -205,9 +201,9 @@ function resultPanel(): string {
       </div></details></li>`;
     }), 8);
 
-  const warnings = report.expenseCount ? report.warnings.filter(() => !report.payouts).map((w) => `<p class="hint">${esc(w)}</p>`).join('') : '';
-  return `<section><h2>Ai chuyển cho ai</h2>${transfers}</section>
-    ${people && report.expenseCount ? `<section><h2>Số dư từng người</h2><ul class="card-list people">${people}</ul></section>` : ''}${payoutNote()}${warnings}`;
+  const warnings = report.expenseCount ? report.warnings.map((w) => `<p class="hint">${esc(w)}</p>`).join('') : '';
+  return `${transfers}
+    ${people && report.expenseCount ? `<section><h2>Số dư từng người</h2><ul class="card-list people">${people}</ul></section>` : ''}${warnings}`;
 }
 
 function expenseForm(b: BillInput, index: number): string {
@@ -255,43 +251,41 @@ function expensesPanel(): string {
       : '';
   return `<section><h2>Người tham gia (${b.people.length})</h2>${people}</section>
     <section><h2>Khoản chi (${b.expenses.length})</h2>${listWrap}
-    ${current === -1 ? '' : b.people.length ? `<button class="wide" data-action="new-expense">${ICON.plus}<span>Thêm khoản chi</span></button>` : '<div class="empty"><p>Thêm người tham gia trước, rồi thêm khoản chi.</p></div>'}</section>`;
+    ${current === -1 || (b.people.length && !b.collector) ? '' : b.people.length ? `<button class="wide" data-action="new-expense">${ICON.plus}<span>Thêm khoản chi</span></button>` : '<div class="empty"><p>Thêm người tham gia trước, rồi thêm khoản chi.</p></div>'}</section>`;
 }
 
 function bankForm(): string {
-  // Đang đổi sang tài khoản người khác thì để trống, tránh giữ nhầm số tài khoản cũ.
-  const bank = bankOwner ? undefined : report.bank;
-  const owner = bankOwner ?? bank?.owner;
-  return `<form data-form="bank" class="editor"><div class="fields">
-    <label>Tài khoản của ai<select name="owner"><option value="">Không rõ hoặc người ngoài nhóm</option>${(bill?.people ?? []).map((p) => `<option${p === owner ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
-    <label>Ngân hàng<input name="bank" list="banks" value="${esc(bank?.code ?? '')}" maxlength="60" required placeholder="VCB, Techcombank, MB..." autocomplete="off"></label>
-    <label>Số tài khoản<input name="accountNumber" value="${esc(bank?.accountNumber ?? '')}" maxlength="40" required autocomplete="off"></label>
+  const { bank, collector } = report;
+  return `<form data-form="bank" class="editor"><p class="hint">Một người thu tiền của cả nhóm rồi chuyển lại cho ai cần nhận. Có tài khoản của người đó thì mỗi người có một mã QR.</p><div class="fields">
+    <label>Người đại diện thu<select name="collector" required>${report.collector ? '' : '<option value="">Chọn người thu</option>'}${(bill?.people ?? []).map((p) => `<option${p === collector ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
+    <label>Ngân hàng<input name="bank" list="banks" value="${esc(bank?.code ?? '')}" maxlength="60" placeholder="VCB, Techcombank, MB..." autocomplete="off"></label>
+    <label>Số tài khoản<input name="accountNumber" value="${esc(bank?.accountNumber ?? '')}" maxlength="40" autocomplete="off"></label>
     <label>Chủ tài khoản (tuỳ chọn)<input name="accountName" value="${esc(bank?.accountName ?? '')}" maxlength="100" autocomplete="off"></label></div>
     <datalist id="banks">${banks.map((b) => `<option value="${esc(b.code)}">${esc(b.shortName)}</option>`).join('')}</datalist>
-    ${errorLine()}${formActions(report.bank ? '<button type="button" class="danger" data-action="remove-bank">Bỏ tài khoản</button>' : '')}</form>`;
+    ${errorLine()}${formActions(bank ? '<button type="button" class="danger" data-action="remove-bank">Bỏ tài khoản</button>' : '')}</form>`;
 }
 
 function qrPanel(): string {
-  if (editing?.kind === 'bank') return `<section><h2>Tài khoản nhận tiền</h2>${bankForm()}</section>`;
+  if (editing?.kind === 'bank') return `<section><h2>Người đại diện thu</h2>${bankForm()}</section>`;
   const { bank } = report;
   if (!bank) {
     return `<div class="empty">
       <span class="empty-icon">${ICON.bank}</span>
-      <p>Thêm tài khoản ngân hàng nhận tiền để tạo sẵn mã QR đúng số tiền cho từng người cần chuyển.</p>
-      ${bill ? `<button class="primary" data-action="edit-bank">${ICON.plus}<span>Thêm tài khoản nhận tiền</span></button>` : ''}
+      <p>${report.collector ? `Thêm tài khoản của ${esc(report.collector)}` : 'Chọn người đại diện thu và thêm tài khoản của họ'} để tạo sẵn mã QR đúng số tiền cho từng người cần chuyển.</p>
+      ${bill ? `<button class="primary" data-action="edit-bank">${ICON.plus}<span>Thêm tài khoản</span></button>` : ''}
     </div>`;
   }
   const account = `<div class="account">
     <span class="account-meta">
       <span class="account-icon">${ICON.bank}</span>
-      <span><b>${esc(bank.shortName)} · ${esc(bank.accountNumber)}</b>${bank.accountName || bank.owner ? `<small>${esc([bank.accountName, bank.owner && `của ${bank.owner}`].filter(Boolean).join(' · '))}</small>` : ''}</span>
+      <span><b>${esc(bank.shortName)} · ${esc(bank.accountNumber)}</b><small>${esc([report.collector && `${report.collector} đại diện thu`, bank.accountName].filter(Boolean).join(' · '))}</small></span>
     </span>
     ${bill ? `<button class="secondary" data-action="edit-bank">${ICON.pencil}<span>Đổi tài khoản</span></button>` : ''}
   </div>`;
   const payers = report.people.filter((p) => p.qr);
   const person = payers.find((p) => p.name === qrName) ?? payers[0];
   if (!person?.qr) {
-    return `${account}${payoutNote()}<div class="empty"><span class="empty-icon">${ICON.check}</span><p>Không ai cần quét mã.</p></div>`;
+    return `${account}<div class="empty"><span class="empty-icon">${ICON.check}</span><p>Không ai cần quét mã.</p></div>`;
   }
   const selector =
     payers.length > 6
@@ -322,13 +316,13 @@ function qrPanel(): string {
       </figure>
       ${can().download ? `<div class="qr-actions"><button class="primary" data-action="save-qr">${ICON.download}<span>Tải ảnh QR</span></button></div>` : ''}
     </div>
-    ${payoutNote()}${account}`;
+    ${account}`;
 }
 
 /** Vẽ lại toàn bộ. focus là selector của phần tử nhận con trỏ sau khi vẽ. */
 function render(focus?: string): void {
   const panel = { result: resultPanel, expenses: expensesPanel, qr: qrPanel }[tab]();
-  root.innerHTML = `${header()}${tabs()}${noticeBar()}<div id="panel" class="panel" role="tabpanel" aria-labelledby="tab-${tab}">${panel}</div>`;
+  root.innerHTML = `${header()}${tabs()}${noticeBar()}<div id="panel" class="panel" role="tabpanel" aria-labelledby="tab-${tab}">${collectorPrompt()}${panel}</div>`;
   updatePreview();
   if (focus) root.querySelector<HTMLElement>(focus)?.focus();
 }
@@ -513,10 +507,14 @@ root.addEventListener('click', (event) => {
     case 'edit-person':
       return open({ kind: 'person', index });
     case 'edit-bank':
-      bankOwner = undefined;
-      return open({ kind: 'bank' });
+      tab = 'qr';
+      return open({ kind: 'bank' }, '[name="collector"]');
     case 'save':
       return saveForm(button.closest('form')!);
+    case 'choose-collector': {
+      const name = button.dataset.name!;
+      return commit((b) => ({ ...b, collector: name }), `${name} đại diện thu.`, '[data-action="new-expense"]');
+    }
     case 'cancel':
       return open(undefined, `#tab-${tab}`);
     case 'remove-expense': {
@@ -543,10 +541,6 @@ root.addEventListener('click', (event) => {
     case 'expand':
       expanded.add(button.dataset.key!);
       return render();
-    case 'use-account':
-      bankOwner = button.dataset.name;
-      tab = 'qr';
-      return open({ kind: 'bank' });
     case 'check-all':
     case 'check-none':
       button.closest('form')!.querySelectorAll<HTMLInputElement>('[name="sharer"]').forEach((box) => (box.checked = button.dataset.action === 'check-all'));
@@ -585,10 +579,11 @@ function saveForm(form: HTMLFormElement): void {
     }
     case 'bank': {
       const accountName = text('accountName');
-      const owner = text('owner');
+      const account = { bank: text('bank'), accountNumber: text('accountNumber'), ...(accountName ? { accountName } : {}) };
       return commit(
-        (b) => ({ ...b, bank: { bank: text('bank'), accountNumber: text('accountNumber'), ...(accountName ? { accountName } : {}), ...(owner ? { owner } : {}) } }),
-        'Đã lưu tài khoản nhận tiền.',
+        // Để trống cả ngân hàng lẫn số tài khoản là chỉ chọn người thu, chưa cần mã QR.
+        ({ bank: _, ...b }) => ({ ...b, collector: text('collector'), ...(account.bank || account.accountNumber ? { bank: account } : {}) }),
+        `${text('collector')} đại diện thu.`,
         '[data-action="edit-bank"]',
       );
     }
@@ -597,6 +592,11 @@ function saveForm(form: HTMLFormElement): void {
 
 root.addEventListener('change', (event) => {
   const select = event.target as HTMLSelectElement;
+  if (select.name === 'collector') {
+    // Tài khoản cũ là của người thu cũ, giữ lại sẽ chuyển nhầm.
+    for (const name of ['bank', 'accountNumber', 'accountName']) root.querySelector<HTMLInputElement>(`form [name="${name}"]`)!.value = '';
+    return;
+  }
   if (select.name !== 'qr-person') return;
   qrName = select.value;
   render('[name="qr-person"]');

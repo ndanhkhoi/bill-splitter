@@ -32,7 +32,7 @@ export function renamePerson(bill: BillInput, index: number, newName: string): B
   return {
     ...bill,
     people: bill.people.map((p, i) => (i === index ? name : p)),
-    ...(bill.bank?.owner ? { bank: { ...bill.bank, owner: rename(bill.bank.owner) } } : {}),
+    ...(bill.collector ? { collector: rename(bill.collector) } : {}),
     expenses: bill.expenses.map((e) => ({
       ...e,
       payer: rename(e.payer),
@@ -43,7 +43,7 @@ export function renamePerson(bill: BillInput, index: number, newName: string): B
 
 export function removePerson(bill: BillInput, index: number): BillInput {
   const name = bill.people[index];
-  if (bill.bank?.owner && same(bill.bank.owner, name)) throw new Error(`Tài khoản nhận tiền là của ${name}. Đổi tài khoản trước rồi xoá.`);
+  if (bill.collector && same(bill.collector, name)) throw new Error(`${name} đang đại diện thu tiền. Đổi người thu trước rồi xoá.`);
   const paid = bill.expenses.filter((e) => same(e.payer, name)).map((e) => `"${e.name}"`);
   if (paid.length) throw new Error(`${name} đang là người trả ${paid.join(', ')}. Đổi người trả trước rồi xoá.`);
   // Danh sách chia rỗng nghĩa là chia đều cho tất cả, nên không được để việc xoá người làm nó rỗng.
@@ -97,7 +97,8 @@ export function describeChanges(before: BillInput, after: BillInput): string[] {
   }
   for (const old of unused) changes.push(`Xoá khoản "${old.name}": ${money(old.amount)}`);
 
-  const account = (b: BillInput) => (b.bank ? [b.bank.bank, b.bank.accountNumber, b.bank.accountName, b.bank.owner && `của ${b.bank.owner}`].filter(Boolean).join(' ') : 'chưa có');
+  if (before.collector !== after.collector) changes.push(`Người đại diện thu: ${before.collector ?? 'mặc định'} thành ${after.collector ?? 'mặc định'}`);
+  const account = (b: BillInput) => (b.bank ? [b.bank.bank, b.bank.accountNumber, b.bank.accountName].filter(Boolean).join(' ') : 'chưa có');
   if (account(before) !== account(after)) changes.push(`Tài khoản nhận tiền: ${account(before)} thành ${account(after)}`);
   return changes;
 }
