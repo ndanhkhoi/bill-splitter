@@ -104,7 +104,7 @@ Ngoài ra có prompt `chia-bill` và skill `skill://chia-bill/SKILL.md` với c�
 ## Cách tính
 
 1. Mỗi khoản chi chia đều cho những người cùng chia.
-2. Số dư mỗi người = tổng đã trả - tổng phần phải chịu. Dương là cần nhận lại, âm là cần trả thêm.
+2. Số dư mỗi người = tổng đã trả - tổng phần phải chịu. Dương là cần nhận lại, âm là cần trả thêm. Số lẻ làm tròn tới đồng: người cùng phần trả bằng nhau, vài đồng chênh lệch do người nhận nhiều nhất chịu.
 3. Ghép người cần trả với người cần nhận theo thuật toán tham lam để số lần chuyển khoản ít nhất.
 
 ## QR chuyển khoản

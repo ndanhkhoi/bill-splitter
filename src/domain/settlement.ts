@@ -13,6 +13,25 @@ export interface SettlementResult {
 }
 
 /**
+ * Làm tròn số dư tới đồng sao cho tổng đúng bằng 0, để số dư khớp với danh sách chuyển khoản.
+ * Người cần trả được làm tròn như nhau, nên cùng phần thì trả bằng nhau. Vài đồng lẻ do người nhận nhiều nhất chịu.
+ */
+function roundBalances(balances: Map<string, Big>): Map<string, Big> {
+  const rounded = new Map([...balances].map(([id, value]) => [id, value.round(0, Big.roundHalfUp)]));
+  let excess = [...rounded.values()].reduce((sum, value) => sum.plus(value), new Big(0));
+  const receivers = [...balances].filter(([, value]) => value.gt(0)).sort((a, b) => b[1].cmp(a[1]));
+  for (const [id] of receivers) {
+    if (excess.eq(0)) break;
+    const value = rounded.get(id)!;
+    // Không để người nhận thành người trả.
+    const cut = excess.gt(value) ? value : excess;
+    rounded.set(id, value.minus(cut));
+    excess = excess.minus(cut);
+  }
+  return rounded;
+}
+
+/**
  * Tính số dư từng người và danh sách chuyển khoản tối ưu.
  * Mọi phép tính dùng big.js để tránh sai số dấu phẩy động.
  */
@@ -38,11 +57,12 @@ export function calculateSettlement(bill: Pick<Bill, 'people' | 'expenses'>): Se
     }
   }
 
+  const rounded = roundBalances(balances);
   const settlements: Settlement[] = bill.people
     .map((person) => ({
       personId: person.id,
       personName: person.name,
-      amountOwed: (balances.get(person.id) ?? new Big(0)).round(0, Big.roundHalfUp).toFixed(0),
+      amountOwed: rounded.get(person.id)!.toFixed(0),
     }))
     .sort((a, b) => new Big(a.amountOwed).cmp(new Big(b.amountOwed)));
 

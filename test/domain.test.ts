@@ -72,13 +72,38 @@ describe('calculateSettlement', () => {
     ]);
   });
 
-  it('chia không chẵn vẫn làm tròn tới đồng', () => {
+  it('chia không chẵn: người cùng phần trả bằng nhau, người nhận chịu đồng lẻ', () => {
     const result = calculateSettlement({
       people: bill.people,
       expenses: [{ id: 'e', name: 'x', amount: '100000', payerId: 'a', participantIds: ['a', 'b', 'c'] }],
     });
     const byName = Object.fromEntries(result.settlements.map((s) => [s.personName, s.amountOwed]));
-    expect(byName).toEqual({ An: '66667', Bình: '-33333', Chi: '-33333' });
+    expect(byName).toEqual({ An: '66666', Bình: '-33333', Chi: '-33333' });
+  });
+
+  it('số dư, phần phải chịu và chuyển khoản luôn khớp từng đồng', () => {
+    // Bộ sinh số cố định để lỗi lặp lại được.
+    let seed = 7;
+    const random = (max: number) => (seed = (seed * 48271) % 2147483647) % max;
+    for (let round = 0; round < 300; round++) {
+      const people = Array.from({ length: 2 + random(9) }, (_, i) => `P${i}`);
+      const expenses = Array.from({ length: 1 + random(6) }, (_, i) => {
+        const sharers = people.filter(() => random(2) === 0);
+        // Xen lẫn số tiền rất nhỏ, nơi đồng lẻ ảnh hưởng nhiều nhất.
+        return { name: `E${i}`, amount: 1 + random(round % 3 ? 5_000_000 : 5), payer: people[random(people.length)], participants: sharers };
+      });
+      const report = buildReport(normalizeBill({ name: 'x', people, expenses }));
+      const moved = new Map(people.map((p) => [p, 0]));
+      for (const t of report.transactions) {
+        expect(Number(t.amount)).toBeGreaterThan(0);
+        moved.set(t.from, moved.get(t.from)! - Number(t.amount));
+        moved.set(t.to, moved.get(t.to)! + Number(t.amount));
+      }
+      for (const p of report.people) {
+        expect(moved.get(p.name)).toBe(Number(p.balance));
+        expect(Number(p.paid) - Number(p.share)).toBe(Number(p.balance));
+      }
+    }
   });
 
   it('bill rỗng', () => {
