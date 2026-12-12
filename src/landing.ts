@@ -1,7 +1,8 @@
 import { normalizeBill, type BillInput } from './domain/bill-input.js';
 import { formatCurrency, parseAmount } from './domain/money.js';
 import { buildReport } from './domain/report.js';
-import { qrSvg } from './domain/vietqr.js';
+import { logoSvg } from './domain/logo.js';
+import { qrSvg } from './domain/qr-art.js';
 import { LANDING_HTML } from './generated/assets.js';
 
 const SAMPLE: BillInput = {
@@ -32,7 +33,13 @@ function receipt(origin: string): string {
 <div class="scan">${qrSvg(origin, { margin: 0 })}<p>Thêm số tài khoản, mỗi người có một mã VietQR đúng số tiền. Mã mẫu này chỉ mở trang bạn đang xem.</p></div>`;
 }
 
+// Logo trên nền xanh bo góc, chừa lề quanh hình.
+const favicon = encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 32 32"><rect x="-4" y="-4" width="32" height="32" rx="7" fill="#0064b5"/>${logoSvg({ left: '#fff', right: '#a9d4ff', lines: '#0064b5' }).replace('<svg ', '<svg width="24" height="24" ')}</svg>`,
+);
+
 export function landingHtml(origin: string): string {
   const amounts = AMOUNTS.map((a) => `<tr><td>${a}</td><td>${formatCurrency(parseAmount(a))}</td></tr>`).join('');
-  return LANDING_HTML.replaceAll('{{origin}}', origin).replace('{{receipt}}', receipt(origin)).replace('{{amounts}}', amounts);
+  const logo = logoSvg({ left: '#fff', right: '#a9d4ff', lines: '#0064b5' });
+  return LANDING_HTML.replaceAll('{{origin}}', origin).replace('{{logo}}', logo).replace('{{favicon}}', favicon).replace('{{receipt}}', receipt(origin)).replace('{{amounts}}', amounts);
 }

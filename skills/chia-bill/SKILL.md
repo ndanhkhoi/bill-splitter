@@ -46,7 +46,9 @@ Bỏ tên khỏi `people` và khỏi mọi `participants`. Nếu người đó l
 
 ## Chia sẻ và lưu lại
 
-- `export_bill` nén bill thành một mã ngắn. Gửi mã cho bạn bè, họ đưa cho agent của họ gọi `import_bill` để xem lại.
+- Gửi cho bạn bè hoặc in: gọi `export_pdf` với toàn bộ bill. File PDF có mã QR từng người, ai chuyển cho ai, các khoản chi và số dư. Client không hiện được file thì nhắc người dùng bấm "Lưu PDF" trên bảng quyết toán.
+- File PDF có số tài khoản nhận tiền, ai có file đều xem được.
+- `export_bill` nén bill thành một mã để mở lại và sửa tiếp bằng `import_bill`.
 - `import_bill` cũng đọc được link chia sẻ của bản web Chia Bill cũ (`...?data=...`).
 - Muốn giữ bill lâu dài, nhắc người dùng lưu mã từ `export_bill`, vì server không lưu.
 

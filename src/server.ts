@@ -5,6 +5,7 @@ import * as z from 'zod';
 import { REPORT_HTML, SKILL_FILES } from './generated/assets.js';
 import { BankDirectory, resolveBank, searchBanks } from './domain/banks.js';
 import { BillValidationError, normalizeBill, toBillInput, type BillInput } from './domain/bill-input.js';
+import { billPdf, pdfFileName } from './domain/bill-pdf.js';
 import { buildReport, formatReport } from './domain/report.js';
 import { formatCurrency, parseAmount } from './domain/money.js';
 import { qrPng, toBase64 } from './domain/png.js';
@@ -210,12 +211,40 @@ export async function createChiaBillServer(options: ChiaBillServerOptions = {}):
   );
 
   server.registerTool(
+    'export_pdf',
+    {
+      title: 'Xuất bill ra PDF',
+      description:
+        'Tạo file PDF khổ A4 của bill để gửi bạn bè hoặc lưu lại: mã QR từng người, ai chuyển cho ai, các khoản chi và số dư. ' +
+        'Dùng khi người dùng muốn chia sẻ, in hoặc tải bill. Người nhận chỉ cần mở file, không cần cài gì.',
+      inputSchema: z.object({ bill: billSchema }),
+      annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ bill }: { bill: BillInput }) => {
+      try {
+        const { banks } = await directory.getBanks();
+        const normalized = normalizeBill(bill, banks);
+        const fileName = pdfFileName(normalized.bill.name);
+        const blob = toBase64(await billPdf(normalized));
+        return {
+          content: [
+            { type: 'text' as const, text: `Đã tạo file ${fileName}.` },
+            { type: 'resource' as const, resource: { uri: `file:///${fileName}`, mimeType: 'application/pdf', blob } },
+          ],
+        };
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+
+  server.registerTool(
     'export_bill',
     {
       title: 'Xuất mã chia sẻ bill',
       description:
-        'Nén bill thành một mã chia sẻ. Người nhận đưa mã cho agent của họ để gọi import_bill. ' +
-        'Server không lưu, nên đây cũng là cách để người dùng giữ bill lâu dài.',
+        'Nén bill thành một mã để mở lại và sửa tiếp bằng import_bill, vì server không lưu bill. ' +
+        'Muốn gửi cho người khác xem thì dùng export_pdf.',
       inputSchema: z.object({ bill: billSchema }),
       annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
     },

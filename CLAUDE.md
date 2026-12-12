@@ -25,7 +25,7 @@ npm run dev:worker  # wrangler dev
 npm run deploy      # wrangler deploy
 ```
 
-`npm run build:assets` (chạy tự động trong các lệnh trên) đóng gói `src/ui/report-app.ts` + `src/ui/report.html`, `src/ui/landing.html` và `skills/**` thành `src/generated/assets.ts` (gitignore). Sửa UI hoặc skill thì chạy lại.
+`npm run build:assets` (chạy tự động trong các lệnh trên) đóng gói `src/ui/report-app.ts` + `src/ui/report.html`, `src/ui/landing.html` và `skills/**` thành `src/generated/assets.ts`, và cắt gọn font PDF thành `src/generated/pdf-fonts.ts` (gitignore). Sửa UI hoặc skill thì chạy lại.
 
 ## Kiến trúc
 
@@ -37,8 +37,11 @@ npm run deploy      # wrangler deploy
   - `share.ts`: nén/giải nén LZString, tương thích link `?data=` của bản web cũ.
   - `banks.ts`: `BankDirectory` lấy danh sách từ `https://api.vietqr.io/v2/banks` (cache 12 giờ, lỗi thì dùng `banks-snapshot.ts`). `npm run update:banks` cập nhật bản dự phòng.
   - `vietqr.ts`: payload NAPAS/EMVCo + CRC16, port từ vietnam-bank-qr-mcp; test khớp output bản Python. Nội dung tối đa 25 ký tự, bỏ dấu.
-  - `png.ts`: mã hoá PNG thuần (CompressionStream), dùng chung cho server và UI.
-- `src/server.ts`: `createChiaBillServer()` khai báo tool `settle_bill` (MCP App, `ui://chia-bill/report.html`), `generate_qr`, `list_banks`, `export_bill`, `import_bill`, prompt `chia-bill`, skill qua `SkillCatalog`.
+  - `qr-art.ts`: kiểu vẽ QR (ô bo tròn, ba góc xanh, logo ở giữa), dùng chung cho SVG, PNG và PDF. Sửa kiểu vẽ thì `test/qr-art.test.ts` phải quét lại được.
+  - `logo.ts`: logo tờ bill xé đôi, dùng cho trang chủ, favicon, QR và PDF.
+  - `png.ts`: vẽ PNG thuần (CompressionStream), dùng chung cho server và UI.
+  - `pdf.ts`: bộ ghi PDF tối giản với font Be Vietnam Pro nhúng sẵn. `bill-pdf.ts`: trình bày bill khổ A4.
+- `src/server.ts`: `createChiaBillServer()` khai báo tool `settle_bill` (MCP App, `ui://chia-bill/report.html`), `generate_qr`, `list_banks`, `export_pdf`, `export_bill`, `import_bill`, prompt `chia-bill`, skill qua `SkillCatalog`.
 - `src/ui/`: giao diện MCP App, dùng `App` từ `@modelcontextprotocol/ext-apps`, hỗ trợ theme sáng/tối của host. QR vẽ ngay trong trình duyệt từ payload (SVG), không tải gì từ bên ngoài; bấm vào QR để tải PNG qua `downloadFile`.
 - `src/landing.ts` + `src/ui/landing.html`: trang chủ của bản Worker. Số liệu trên tờ bill mẫu do lõi tính ra, không gõ tay. Client không xin `text/html` thì nhận bản text.
 - Deploy: push lên `main` là Cloudflare Workers Builds chạy `npm test` rồi `npx wrangler deploy` lên https://chiabill.khoinda.vn.

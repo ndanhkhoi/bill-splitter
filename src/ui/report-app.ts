@@ -1,7 +1,7 @@
 import { App, applyDocumentTheme, applyHostStyleVariables } from '@modelcontextprotocol/ext-apps';
 import type { SettlementReport } from '../domain/report.js';
 import { qrPng, toBase64 } from '../domain/png.js';
-import { qrSvg } from '../domain/vietqr.js';
+import { qrSvg } from '../domain/qr-art.js';
 
 const root = document.getElementById('app')!;
 
@@ -19,6 +19,27 @@ function badge(p: SettlementReport['people'][number]): string {
   if (p.status === 'pay') return `<span class="badge pay">Cần trả ${money(p.balance.slice(1))}</span>`;
   if (p.status === 'receive') return `<span class="badge receive">Nhận lại ${money(p.balance)}</span>`;
   return '<span class="badge even">Đã cân bằng</span>';
+}
+
+/** Bill agent đã gửi, giữ lại để xuất PDF đúng bill đang hiển thị. */
+let bill: unknown;
+
+async function savePdf(button: HTMLButtonElement): Promise<void> {
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Đang tạo PDF...';
+  let message = '';
+  try {
+    const result = await app.callServerTool({ name: 'export_pdf', arguments: { bill } });
+    const file = result.content.find((c) => c.type === 'resource');
+    if (result.isError || !file) throw new Error('export_pdf');
+    await app.downloadFile({ contents: [file] });
+  } catch {
+    message = 'Không tải được PDF ở đây. Bạn nhắn agent "xuất PDF" nhé.';
+  }
+  button.disabled = false;
+  button.textContent = label;
+  document.getElementById('pdf-error')!.textContent = message;
 }
 
 function render(report: SettlementReport): void {
@@ -47,11 +68,11 @@ function render(report: SettlementReport): void {
     ? `<section class="card"><h2>Chuyển khoản vào tài khoản</h2>
         <div class="sub">${esc(report.bank.shortName)} · ${esc(report.bank.accountNumber)}${report.bank.accountName ? ` · ${esc(report.bank.accountName)}` : ''}</div>
         ${payers.length ? `<div class="qrs" style="margin-top:10px">${payers
-          .map((p, i) => `<div class="qr" data-index="${i}" title="Tải ảnh QR">
-              ${qrSvg(p.qr!.payload)}
-              <div class="name">${esc(p.name)}</div><div class="sub">${money(p.qr!.amount)}</div>
-              <div class="sub content">${esc(p.qr!.content)}</div>
-            </div>`)
+          .map((p, i) => `<button type="button" class="qr" data-index="${i}" style="--i:${Math.min(i, 8)}" aria-label="Tải ảnh QR của ${esc(p.name)}">
+              <span class="qr-head"><span class="name">${esc(p.name)}</span><span class="qr-amount">${money(p.qr!.amount)}</span></span>
+              ${qrSvg(p.qr!.payload, { margin: 3 })}
+              <span class="content">${esc(p.qr!.content)}</span>
+            </button>`)
           .join('')}</div>
           <div class="sub" style="margin-top:8px">Quét bằng app ngân hàng bất kỳ. Bấm vào mã để tải ảnh.</div>` : ''}
       </section>`
@@ -62,7 +83,8 @@ function render(report: SettlementReport): void {
     : '';
 
   root.innerHTML = `
-    <h1>${esc(report.billName)}</h1>
+    <header class="row"><h1>${esc(report.billName)}</h1>${canSavePdf ? '<button id="pdf" type="button">Lưu PDF</button>' : ''}</header>
+    <div id="pdf-error" class="sub" role="status"></div>
     <section class="stats">
       <div class="card stat total"><div class="label">Tổng chi</div><div class="value">${money(report.total)}</div></div>
       <div class="card stat"><div class="label">Số người</div><div class="value">${report.peopleCount}</div></div>
@@ -72,6 +94,9 @@ function render(report: SettlementReport): void {
     <section class="card"><h2>Chuyển khoản tối ưu (${report.transactions.length})</h2>${transactions}</section>
     ${bank}
     ${warnings}`;
+
+  const pdfButton = document.querySelector<HTMLButtonElement>('#pdf');
+  pdfButton?.addEventListener('click', () => void savePdf(pdfButton));
 
   root.querySelectorAll<HTMLElement>('.qr').forEach((el) => {
     el.addEventListener('click', async () => {
@@ -90,7 +115,12 @@ function render(report: SettlementReport): void {
   });
 }
 
+let canSavePdf = false;
 const app = new App({ name: 'Chia Bill', version: '1.0.0' });
+
+app.ontoolinput = (params) => {
+  bill = params.arguments?.bill;
+};
 
 app.ontoolresult = (result) => {
   const report = result.structuredContent as SettlementReport | undefined;
@@ -99,6 +129,7 @@ app.ontoolresult = (result) => {
     root.innerHTML = `<div class="empty">${esc(text && 'text' in text ? String(text.text) : 'Không tính được bill.')}</div>`;
     return;
   }
+  canSavePdf = !!bill && !!app.getHostCapabilities()?.downloadFile && !!app.getHostCapabilities()?.serverTools;
   render(report);
 };
 
