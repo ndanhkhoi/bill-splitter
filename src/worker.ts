@@ -35,7 +35,7 @@ MCP server chia tiền bill nhóm cho AI Agent. Miễn phí, không cần tài k
 
 Địa chỉ MCP (Streamable HTTP): ${origin}/mcp
 
-Mã nguồn và hướng dẫn: https://github.com/ndanhkhoi/bill-splitter
+Mã nguồn và hướng dẫn: https://github.com/ndanhkhoi/chia-bill-mcp
 `;
   return new Response(text, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 }
